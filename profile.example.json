@@ -1,18 +1,17 @@
 {
-  "years": 1,
-  "summary": "Một năm phát triển phần mềm backend",
+  "summary": "Junior Software Developer với một năm kinh nghiệm tại TP.HCM",
   "skills": [
-    {
-      "pattern": "postgres|sql",
-      "fact": "PostgreSQL trong công việc"
-    },
-    {
-      "pattern": "elixir|phoenix",
-      "fact": "Elixir trong công việc"
-    },
-    {
-      "pattern": "dotnet|\\.net",
-      "fact": ".NET trong dự án cá nhân"
-    }
+    "Xây dựng REST API và tối ưu PostgreSQL trong công việc",
+    "Dự án cá nhân dùng C# ASP.NET Core và SQL Server"
+  ],
+  "targets": [
+    "Junior Backend Developer",
+    "Fresher .NET Developer",
+    "Tuyển kỹ sư phần mềm backend có từ 6 tháng đến 1 năm kinh nghiệm, làm tại TP.HCM hoặc remote"
+  ],
+  "avoid": [
+    "Senior Backend Engineer từ 5 năm kinh nghiệm",
+    "Manual tester QA và Business Analyst",
+    "Nhân viên kinh doanh và tuyển dụng"
   ]
 }

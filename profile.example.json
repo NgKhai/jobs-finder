@@ -1,0 +1,18 @@
+{
+  "years": 1,
+  "summary": "Một năm phát triển phần mềm backend",
+  "skills": [
+    {
+      "pattern": "postgres|sql",
+      "fact": "PostgreSQL trong công việc"
+    },
+    {
+      "pattern": "elixir|phoenix",
+      "fact": "Elixir trong công việc"
+    },
+    {
+      "pattern": "dotnet|\\.net",
+      "fact": ".NET trong dự án cá nhân"
+    }
+  ]
+}

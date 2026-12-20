@@ -1,0 +1,6 @@
+{
+  "intervalMinutes": 30,
+  "scrolls": 300,
+  "postsPerGroup": 100,
+  "groups": ["https://www.facebook.com/groups/example/"]
+}

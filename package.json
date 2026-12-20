@@ -1,0 +1,18 @@
+{
+  "name": "jobs-finder-facebook",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "login": "node worker.js login",
+    "scan": "node worker.js scan",
+    "analyze": "node worker.js analyze",
+    "start": "node worker.js start",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

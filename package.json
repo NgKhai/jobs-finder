@@ -9,8 +9,6 @@
     "login": "node worker.js login",
     "scan": "node worker.js scan",
     "analyze": "node worker.js analyze",
-    "analyze:codex": "node worker.js analyze",
-    "compare:codex": "node compare.js",
     "usage:codex": "node usage.js",
     "start": "node worker.js start",
     "test": "node --test"

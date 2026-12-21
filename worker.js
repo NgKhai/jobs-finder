@@ -8,7 +8,6 @@ import { analyzeSavedPosts } from './analysis.js';
 const mode = process.argv[2];
 
 function analyze() {
-  if (process.argv.includes('--llm')) throw new Error('Local LLM removed. Use npm run analyze.');
   return analyzeSavedPosts('data', process.argv.includes('--pilot') ? 20 : undefined);
 }
 
@@ -19,6 +18,9 @@ async function loadConfig() {
 }
 
 async function run() {
+  for (const option of process.argv.slice(3)) {
+    if (mode !== 'analyze' || option !== '--pilot') throw new Error('Tùy chọn không hợp lệ: ' + option);
+  }
   if (mode === 'analyze') return analyze();
   if (!['start', 'scan', 'login'].includes(mode)) throw new Error('Dùng npm run login, npm run scan, npm run analyze hoặc npm start.');
   let config = mode === 'login' ? null : await loadConfig();

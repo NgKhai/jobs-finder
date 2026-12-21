@@ -35,6 +35,19 @@ Codex CLI là bộ phân tích mặc định cho mọi lượt chạy. Không ch
 
 Chạy `npm run usage:codex` trước và sau phân tích. So sánh hai mốc có cùng `resetsAt`. Phần trăm đã dùng bao gồm các phiên Codex khác. Log `data/codex-usage.jsonl` ghi từng lần gọi CLI kể cả khi kết quả bị loại. Token cache nằm trong input và reasoning nằm trong output. Lượt thiếu usage không được tính vào tổng token.
 
+## Dữ liệu cần giữ khi dọn máy
+
+| Đường dẫn | Mục đích |
+|---|---|
+| `groups.json`, `data/profile.json` | Cấu hình nhóm và thông tin ứng viên |
+| `data/edge/` | Phiên đăng nhập Facebook riêng của worker |
+| `data/posts/` | Nguồn để phân tích lại mà không cần quét Facebook |
+| `data/codex-cache/` | Kết quả từng nội dung. Xóa cache có thể làm phát sinh lượt gọi Codex mới. |
+| `data/analysis-codex.json` | Báo cáo đầy đủ gần nhất. Chạy thử với `--pilot` ghi riêng vào `data/pilot-codex.json`. |
+| `data/codex-usage.jsonl`, `data/codex-quota.jsonl` | Lịch sử token và các mốc quota |
+
+Nếu có thư mục `data/archive/`, worker bỏ qua thư mục này. Xem [benchmark lịch sử](benchmark.md) để hiểu các số liệu cũ. Chạy `npm test` để kiểm tra cài đặt mà không cần dữ liệu riêng tư.
+
 ## Xử lý sự cố
 
 | Triệu chứng | Cách kiểm tra |
@@ -43,4 +56,4 @@ Chạy `npm run usage:codex` trước và sau phân tích. So sánh hai mốc c�
 | CLI không chạy | Kiểm tra `Get-Command codex`, `codex --version` và `codex login status` trong cùng terminal chạy worker. |
 | CLI lỗi hoặc hết quota | Sau khi khắc phục, dùng `npm run analyze` để tiếp tục từ các kết quả đã lưu. Không cần quét lại Facebook. |
 | Báo cáo chưa thay đổi sau khi lỗi | Báo cáo chính chỉ được thay thế sau khi cả lượt thành công. Mỗi tiến trình CLI có giới hạn 240 giây. Worker thử lại tối đa hai lần với bài có kết quả không hợp lệ. |
-| Không có dữ liệu benchmark | Bản clone mới không chứa dữ liệu riêng tư. Dùng `npm test` để kiểm tra cài đặt. |
+| Tùy chọn không hợp lệ | Dùng `npm run scan`, `npm start` hoặc `npm run analyze` trực tiếp. Chỉ lệnh phân tích hỗ trợ `--pilot`. |

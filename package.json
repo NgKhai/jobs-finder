@@ -9,11 +9,13 @@
     "login": "node worker.js login",
     "scan": "node worker.js scan",
     "analyze": "node worker.js analyze",
+    "analyze:codex": "node worker.js analyze",
+    "compare:codex": "node compare.js",
+    "usage:codex": "node usage.js",
     "start": "node worker.js start",
     "test": "node --test"
   },
   "dependencies": {
-    "@huggingface/transformers": "^3.8.1",
     "playwright-core": "^1.66.1"
   }
 }

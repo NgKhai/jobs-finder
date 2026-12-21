@@ -1,40 +1,7 @@
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { identifyPost } from './collector.js';
-import { infer } from './semantic.js';
-
-function fold(text) {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd');
-}
-
-const developer = /\b(back[ -]?end|software (engineer|developer)|phat trien phan mem|lap trinh vien|full[ -]?stack|dev|developer|mobile engineer|application engineer|node[. ]?js|elixir|flutter)\b|\.net\b/;
-const qa = /\b(qa|qc|tester|test leader|automation test(?:ing)?)\b/;
-const infrastructure = /\b(infrastructure|it infra|it helpdesk|network engineer|information security)\b/;
-
-function segments(text) {
-  const lines = text.split(/\n+/).map(line => line.trim()).filter(Boolean);
-  const headings = [];
-  for (const [index, line] of lines.entries()) {
-    const title = line.replace(/^[-*•]\s*/, '').replace(/^(vị trí|hiring)\s*:\s*/i, '').split(/:\s*(?=\d)|,\s|\.\s+(?=Offer)/)[0].trim();
-    const role = fold(title);
-    if (title.length > 120 || /^(co |yeu cau|it nhat|kinh nghiem|tieng |su dung|phat trien$|cuoi nam|neu ban|tu \d|giao tiep|tich hop|ung dung|biet |dam nhiem|lap trinh backend|frontend va backend)|\boi$/.test(role)) continue;
-    if (/^(elixir|node[. ]?js|\.net|flutter)$/.test(role)) continue;
-    if (/^(#|thanh thao|toi thieu|cong viec|linh vuc|du an|xay dung|gui cv|lo trinh|thiet ke|phat trien |ky nang|tech stack|chuong trinh|dan dat|dinh huong|\d+\+? nam)/.test(role)) continue;
-    if (developer.test(role) || qa.test(role) || infrastructure.test(role) || /\b(nhan vien|thuc tap sinh|business analyst)\b/.test(role)) {
-      headings.push({ title, index });
-    }
-  }
-  if (!headings.length) return [{ title: lines[0].slice(0, 140), text }];
-  if (headings.length === 1) return [{ title: headings[0].title, text }];
-  const locations = lines.filter(line => /^(?:hcm|ha noi|hn|tp\.?hcm)\b/i.test(fold(line)) && line.length < 40);
-  const header = lines.slice(0, headings[0].index).filter(line => !locations.includes(line)).join('\n');
-  const shared = lines.filter(line => /^(dia diem|location|thoi gian):/.test(fold(line)));
-  return headings.map(({ title, index }, i) => {
-    const location = lines.slice(0, index).findLast(line => locations.includes(line));
-    const body = lines.slice(index, headings[i + 1]?.index).filter(line => !locations.includes(line));
-    return { title, text: [...body, location, ...shared, header].join('\n') };
-  });
-}
+import { inferCodex, model } from './codex.js';
 
 export function deduplicate(posts) {
   const unique = new Map();
@@ -50,23 +17,29 @@ export function deduplicate(posts) {
   return [...unique.values()];
 }
 
-export async function analyze(posts, profile, directory) {
-  const unique = deduplicate(posts);
-  const entries = await infer(unique, profile, directory, segments);
+export async function analyze(posts, profile, directory, limit) {
+  const unique = deduplicate(posts).slice(0, limit);
+  const entries = await inferCodex(unique, profile, directory);
   const categories = {};
+  const recommendedByPriority = {};
   const matches = { strong: 0, review: 0, low: 0 };
   for (const entry of entries) {
     categories[entry.category] = (categories[entry.category] ?? 0) + 1;
     if (entry.roles.length) {
-      entry.fit = Object.keys(matches).find(level => entry.roles.some(role => role.fit === level));
+      entry.fit = entry.roles[0].fit;
       matches[entry.fit]++;
+      if (entry.fit !== 'low') {
+        const { priority } = entry.roles[0];
+        recommendedByPriority[priority] = (recommendedByPriority[priority] ?? 0) + 1;
+      }
     }
   }
-  const summary = { total: posts.length, unique: entries.length, duplicates: posts.length - entries.length, categories, matches };
+  const total = entries.reduce((n,e)=>n+e.sources.length,0);
+  const summary = { total, unique: entries.length, duplicates: total - entries.length, categories, matches, recommendedByPriority };
   return { summary, entries };
 }
 
-export async function analyzeSavedPosts(directory = 'data') {
+export async function analyzeSavedPosts(directory = 'data', limit) {
   const folder = join(directory, 'posts');
   await mkdir(folder, { recursive: true });
   const files = (await readdir(folder)).filter(file => /^post-.*\.json$/.test(file)).sort();
@@ -80,8 +53,9 @@ export async function analyzeSavedPosts(directory = 'data') {
     if (error.code === 'ENOENT') throw new Error('Tạo data/profile.json theo profile.example.json rồi chạy npm run analyze.');
     throw error;
   }));
-  const report = await analyze(posts, profile, directory);
-  const path = join(directory, 'analysis.json');
+  const report = await analyze(posts, profile, directory, limit);
+  report.model = model;
+  const path = join(directory, limit ? 'pilot-codex.json' : 'analysis-codex.json');
   const temp = path + '.' + process.pid + '.tmp';
   await writeFile(temp, JSON.stringify(report, null, 2));
   await rename(temp, path);

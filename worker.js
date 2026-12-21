@@ -7,6 +7,11 @@ import { analyzeSavedPosts } from './analysis.js';
 
 const mode = process.argv[2];
 
+function analyze() {
+  if (process.argv.includes('--llm')) throw new Error('Local LLM removed. Use npm run analyze.');
+  return analyzeSavedPosts('data', process.argv.includes('--pilot') ? 20 : undefined);
+}
+
 async function loadConfig() {
   const config = parseConfig(JSON.parse(await readFile('groups.json', 'utf8')));
   if (!config.groups.length) throw new Error('Thêm URL nhóm Facebook vào groups trong groups.json trước khi quét.');
@@ -14,7 +19,7 @@ async function loadConfig() {
 }
 
 async function run() {
-  if (mode === 'analyze') return analyzeSavedPosts();
+  if (mode === 'analyze') return analyze();
   if (!['start', 'scan', 'login'].includes(mode)) throw new Error('Dùng npm run login, npm run scan, npm run analyze hoặc npm start.');
   let config = mode === 'login' ? null : await loadConfig();
   const context = await chromium.launchPersistentContext('data/edge', {
@@ -48,7 +53,7 @@ async function run() {
           if (mode === 'scan') process.exitCode = 1;
         }
       }
-      await analyzeSavedPosts();
+      await analyze();
       if (mode === 'scan') return;
       console.log('Lượt tiếp theo sau', config.intervalMinutes, 'phút. Ctrl+C để dừng.');
       await delay(config.intervalMinutes * 60000, undefined, { signal: stop.signal });

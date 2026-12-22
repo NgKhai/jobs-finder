@@ -1,6 +1,8 @@
 # Hợp đồng HTTP dự kiến
 
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
+M1 chỉ có [health và danh sách demo](foundation.md). Các endpoint bên dưới là hợp đồng dự kiến.
+
 REST cùng origin, tiền tố `/api/v1`. JSON UTF-8, thời gian UTC, ID dạng chuỗi. Tạo Zod schema và type tại `packages/contracts`. Trong các bảng, đường dẫn bỏ tiền tố. Browser dùng session, agent dùng credential gắn với thiết bị. Server tự suy ra chủ sở hữu từ danh tính đã xác thực.
 
 ## API cho dashboard

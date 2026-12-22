@@ -3,6 +3,8 @@
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 Xây theo từng luồng sử dụng hoàn chỉnh. Mỗi mốc có PR, dữ liệu kiểm thử và cách quay lui. Tên nhánh dưới đây là gợi ý. Phần đã có tại mốc ban đầu là worker Windows đọc Facebook và phân tích qua Codex CLI.
 
+[Foundation đã triển khai](foundation.md). Mốc tiếp theo là Discover với migration dữ liệu thật trên máy.
+
 ## V1.0 · Tìm việc và theo dõi cơ bản
 
 | Mốc | Thay đổi | Điều kiện hoàn tất |

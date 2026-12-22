@@ -3,7 +3,7 @@
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 ## Từ worker hiện tại đến pipeline nhiều tầng
 
-[Worker hiện tại](../codex.js) gọi Codex CLI theo lô, phân loại và matching cùng lúc. [Hướng dẫn vận hành](operations.md) mô tả lệnh đang có. Duy trì Codex CLI đăng nhập tài khoản cá nhân làm bộ phân tích duy nhất. Không tự chuyển sang API trả phí khi gặp giới hạn.
+[Worker hiện tại](../apps/worker/codex.js) gọi Codex CLI theo lô, phân loại và matching cùng lúc. [Hướng dẫn vận hành](operations.md) mô tả lệnh đang có. Duy trì Codex CLI đăng nhập tài khoản cá nhân làm bộ phân tích duy nhất. Không tự chuyển sang API trả phí khi gặp giới hạn.
 
 | Tầng | Khi nào chạy | Kết quả |
 |---|---|---|

@@ -19,7 +19,7 @@ Không nhập `data/edge/`, credential, `data/archive/`, mẫu demo, báo cáo p
 ## Quy trình đề xuất cho scripts/import-data.ts
 
 1. Dừng ghi dữ liệu, sao lưu riêng và lập manifest gồm tên, hash, số lượng và version. Chạy dry-run chỉ đọc, chặn mọi gọi mạng và tạo tiến trình AI. Kiểm tra schema, link, ID, ngày giờ, phạm vi tài khoản, số nguồn và báo cáo thiếu.
-2. Đọc file theo thứ tự ổn định. Dùng chuẩn hóa tương thích [analysis.js](../analysis.js). Tra khóa nguồn rồi nối từng `entries[].sources[]` với URL bài gốc. Ghi lỗi không khớp vào bảng cách ly, không bỏ qua âm thầm.
+2. Đọc file theo thứ tự ổn định. Dùng chuẩn hóa tương thích [analysis.js](../apps/worker/analysis.js). Tra khóa nguồn rồi nối từng `entries[].sources[]` với URL bài gốc. Ghi lỗi không khớp vào bảng cách ly, không bỏ qua âm thầm.
 3. Ghi SQLite trong transaction theo lô, tạo mapping ID ổn định từ namespace, external_id, content_hash và ID vị trí tại lần import. Với title trùng trong cùng nội dung, giữ khóa riêng theo snapshot. Đừng dùng thứ tự điểm làm khóa dài hạn.
 4. Ghi role thiếu tên dưới dạng thiếu dữ liệu. Không hợp nhất theo độ tương tự trong lượt nhập đầu. Khi phát hiện mâu thuẫn, giữ nguồn và đưa vào danh sách cần xem.
 5. Đối soát local. Dùng fixture tương đương để kiểm thử D1 local và staging. Sau khi có quyền production, chọn rõ user đích, đồng bộ qua API bằng khóa chống lặp. Chỉ upload PDF do người dùng chọn.

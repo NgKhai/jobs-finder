@@ -1,0 +1,7 @@
+{
+  "endOfLine": "auto",
+  "singleQuote": true,
+  "semi": true,
+  "printWidth": 105,
+  "trailingComma": "all"
+}

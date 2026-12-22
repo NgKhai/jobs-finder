@@ -1,0 +1,27 @@
+{
+  "productName": "Jobs Finder",
+  "identifier": "dev.jobsfinder.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm probe && pnpm dev",
+    "beforeBuildCommand": "pnpm probe && pnpm build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Jobs Finder",
+        "width": 410,
+        "height": 300
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "externalBin": ["binaries/jobs-node"],
+    "icon": ["icons/icon.ico"]
+  }
+}

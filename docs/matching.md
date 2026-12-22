@@ -4,9 +4,9 @@
 
 ## Từ bài đăng đến đề xuất
 
-[Collector](../collector.js) lưu bài theo ID. [Bộ phân tích](../analysis.js) chuẩn hóa Unicode, khoảng trắng và chữ hoa thường, rồi gộp văn bản trùng và giữ lại các liên kết nguồn. Bài viết lại có thể được tính riêng.
+[Collector](../apps/worker/collector.js) lưu bài theo ID. [Bộ phân tích](../apps/worker/analysis.js) chuẩn hóa Unicode, khoảng trắng và chữ hoa thường, rồi gộp văn bản trùng và giữ lại các liên kết nguồn. Bài viết lại có thể được tính riêng.
 
-[Codex](../codex.js) phân loại từng nội dung thành `hiring`, `seeking`, `advertisement`, `discussion` hoặc `unknown`. Một bài tuyển dụng có thể có nhiều vị trí. Khi thiếu tên vị trí, worker có thể ghi “Chưa rõ vị trí” với điểm 0 để người đọc kiểm tra lại.
+[Codex](../apps/worker/codex.js) phân loại từng nội dung thành `hiring`, `seeking`, `advertisement`, `discussion` hoặc `unknown`. Một bài tuyển dụng có thể có nhiều vị trí. Khi thiếu tên vị trí, worker có thể ghi “Chưa rõ vị trí” với điểm 0 để người đọc kiểm tra lại.
 
 ## Thứ tự ưu tiên
 

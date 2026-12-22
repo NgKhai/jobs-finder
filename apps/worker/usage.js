@@ -25,7 +25,7 @@ async function readQuota() {
   };
   const timer = setTimeout(() => child.kill(), 30000);
   child.stderr.pipe(process.stderr);
-  child.on('error', error => lines.close());
+  child.on('error', () => lines.close());
   try {
     send(1, 'initialize', { clientInfo: { name: 'jobs_finder', version: '1.0' } });
     for await (const line of lines) {

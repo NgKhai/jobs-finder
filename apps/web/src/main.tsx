@@ -1,0 +1,262 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import {
+  Bookmark,
+  Search,
+  Layers,
+  Monitor,
+  Globe,
+  MapPin,
+  X,
+  Orbit,
+  Boxes,
+  Wind,
+  Feather,
+  Layers2,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import './i18n';
+import { Button } from '@jobs/ui';
+import { healthPath, demoPath } from '@jobs/shared';
+import { healthSchema, jobsSchema } from '@jobs/contracts';
+import './style.css';
+
+const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30000 } } });
+async function get(path: string): Promise<unknown> {
+  const res = await fetch(path);
+  if (!res.ok) throw Error(String(res.status));
+  return res.json();
+}
+function Preferences() {
+  const { t, i18n } = useTranslation();
+  const [theme, setTheme] = useState(localStorage.getItem('demo.theme') ?? 'system');
+  useEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const sync = () => {
+      document.documentElement.dataset.theme =
+        theme === 'system' ? (media.matches ? 'dark' : 'light') : theme;
+    };
+    sync();
+    localStorage.setItem('demo.theme', theme);
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, [theme]);
+  useEffect(() => {
+    document.documentElement.lang = i18n.language;
+    localStorage.setItem('demo.language', i18n.language);
+  }, [i18n.language]);
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <label className="flex items-center gap-1">
+        <Globe size={15} />
+        <select
+          aria-label={t('language')}
+          value={i18n.language}
+          onChange={(e) => void i18n.changeLanguage(e.target.value)}
+        >
+          <option value="en">EN</option>
+          <option value="vi">VI</option>
+        </select>
+      </label>
+      <label className="flex items-center gap-1">
+        <Monitor size={15} />
+        <select aria-label={t('theme')} value={theme} onChange={(e) => setTheme(e.target.value)}>
+          {(['system', 'light', 'dark'] as const).map((x) => (
+            <option key={x} value={x}>
+              {t(x)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+const logos: Record<string, typeof Orbit> = {
+  'demo-01': Orbit,
+  'demo-02': Boxes,
+  'demo-03': Wind,
+  'demo-04': Feather,
+  'demo-05': Layers2,
+};
+function Discover() {
+  const { t } = useTranslation();
+  const savedView = useLocation().pathname === '/demo/saved';
+  const health = useQuery({
+    queryKey: ['health'],
+    queryFn: async () => healthSchema.parse(await get(healthPath)),
+  });
+  const jobs = useQuery({
+    queryKey: ['demo'],
+    queryFn: async () => jobsSchema.parse(await get(demoPath)),
+  });
+  const [search, setSearch] = useState('');
+  const [selected, select] = useState('');
+  const [saved, setSaved] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem('demo.saved') ?? '[]'),
+  );
+  function toggle(id: string) {
+    const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id];
+    localStorage.setItem('demo.saved', JSON.stringify(next));
+    setSaved(next);
+  }
+  const items = (jobs.data?.items ?? []).filter(
+    (j) =>
+      (!savedView || saved.includes(j.id)) &&
+      [j.company, j.title, j.location, ...j.skills]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  const job = items.find((j) => j.id === selected) ?? items[0];
+  const Logo = logos[job?.id ?? ''] ?? Layers;
+  return (
+    <>
+      <header className="border-b border-line">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8">
+          <div className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+            <Layers size={24} strokeWidth={2.5} />
+            Jobs Finder
+            <span className="hidden rounded border border-line px-1.5 font-mono text-xs text-subtle sm:block">
+              {t('demo')}
+            </span>
+          </div>
+          <Preferences />
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight">{t('discover')}</h1>
+          <span className="flex items-center gap-2 text-xs text-subtle">
+            <span
+              className={'size-2 rounded-full ' + (health.isSuccess ? 'bg-emerald-500' : 'bg-amber-500')}
+            />
+            {t(health.isSuccess ? 'ready' : health.isError ? 'offline' : 'loading')}
+          </span>
+        </div>
+        <p className="mt-2 text-sm text-subtle">{t('intro')}</p>
+        <div className="mt-7 mb-4 flex flex-wrap items-center justify-between gap-3">
+          <nav className="flex gap-1">
+            {[
+              ['/demo', 'all'],
+              ['/demo/saved', 'saved'],
+            ].map(([url, key]) => (
+              <NavLink
+                key={key}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-subtle aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                to={url!}
+                end
+              >
+                {t(key!)}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="flex h-10 w-full items-center gap-2 rounded-lg border border-line px-3 text-subtle sm:w-80">
+            <Search size={16} />
+            <input
+              aria-label={t('search')}
+              placeholder={t('search')}
+              className="min-w-0 flex-1 text-sm text-ink"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button aria-label={t('reset')} onClick={() => setSearch('')}>
+                <X size={16} />
+              </button>
+            )}
+          </div>
+        </div>
+        {jobs.isError ? (
+          <div role="alert">
+            {t('error')} <Button onClick={() => void client.invalidateQueries()}>{t('retry')}</Button>
+          </div>
+        ) : !job ? (
+          <div className="rounded-xl border border-line p-12 text-center">
+            {t(jobs.isPending ? 'loading' : 'empty')}
+          </div>
+        ) : (
+          <div className="grid overflow-hidden rounded-xl border border-line md:grid-cols-[38%_1fr]">
+            <div className="order-2 divide-y divide-line border-line md:order-1 md:border-r">
+              {items.map((item) => {
+                const Icon = logos[item.id] ?? Layers;
+                return (
+                  <button
+                    className="flex w-full items-center gap-3 border-l-2 border-l-transparent p-5 text-left hover:bg-muted aria-pressed:border-l-ink aria-pressed:bg-muted"
+                    key={item.id}
+                    aria-pressed={item.id === job.id}
+                    onClick={() => select(item.id)}
+                  >
+                    <Icon size={23} />
+                    <span className="flex-1">
+                      <strong className="block text-sm font-semibold">{item.title}</strong>
+                      <span className="text-xs text-subtle">
+                        {item.company} · {item.location}
+                      </span>
+                    </span>
+                    {saved.includes(item.id) && <Bookmark size={14} fill="currentColor" />}
+                    <span className="font-mono text-sm">{item.score}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <article className="order-1 border-line p-5 max-md:border-b md:order-2 sm:p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 font-medium">
+                  <span className="rounded-xl bg-ink p-3 text-surface">
+                    <Logo />
+                  </span>
+                  {job.company}
+                </div>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label={t(saved.includes(job.id) ? 'remove' : 'save')}
+                  aria-pressed={saved.includes(job.id)}
+                  onClick={() => toggle(job.id)}
+                >
+                  <Bookmark size={17} fill={saved.includes(job.id) ? 'currentColor' : 'none'} />
+                </Button>
+              </div>
+              <h2 className="mt-6 text-2xl font-semibold tracking-tight">{job.title}</h2>
+              <div className="mt-2 flex items-center gap-1 text-sm text-subtle">
+                <MapPin size={15} />
+                {job.location}
+              </div>
+              <div className="my-6 rounded-lg border border-line bg-muted p-4">
+                <div className="mb-3 flex justify-between text-sm font-medium">
+                  {t('match')}
+                  <span className="font-mono">{job.score}/100</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-line">
+                  <div className="h-full rounded-full bg-ink" style={{ width: job.score + '%' }} />
+                </div>
+              </div>
+              <h3 className="text-sm font-semibold">{t('details')}</h3>
+              <p className="mt-2 text-sm text-subtle">{job.summary}</p>
+              <h3 className="mt-6 text-sm font-semibold">{t('skills')}</h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {job.skills.map((skill) => (
+                  <span key={skill} className="rounded-md border border-line bg-muted px-2 py-1 text-xs">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </article>
+          </div>
+        )}
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={client}>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/demo/*" element={<Discover />} />
+        <Route path="*" element={<Navigate to="/demo" replace />} />
+      </Routes>
+    </BrowserRouter>
+  </QueryClientProvider>,
+);

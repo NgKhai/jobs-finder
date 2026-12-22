@@ -4,10 +4,12 @@ import { drizzle } from 'drizzle-orm/d1';
 import { desc, sql } from 'drizzle-orm';
 import { demoJobs } from '@jobs/database';
 import { healthSchema, querySchema, jobsSchema, errorSchema } from '@jobs/contracts';
-import { healthPath, demoPath } from '@jobs/shared';
+import { healthPath, demoPath, jobsPath } from '@jobs/shared';
+import discover from './discover';
 
 const app = new Hono<{ Bindings: { DB: D1Database }; Variables: { requestId: string } }>();
 app.use('*', requestId());
+app.route(jobsPath, discover);
 function failure(requestId: string, code: string, message: string) {
   return errorSchema.parse({ error: { requestId, code, message } });
 }

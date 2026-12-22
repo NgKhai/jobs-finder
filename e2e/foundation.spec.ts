@@ -7,7 +7,7 @@ test('Vite proxy → Hono → local D1', async ({ request }) => {
   expect((await request.get('/api/v1/demo/jobs?limit=0')).status()).toBe(400);
 });
 test('browse fixtures, save, change language and theme', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/demo');
   await expect(page.getByText('API connected')).toBeVisible();
   await page.getByRole('textbox').fill('Flutter');
   await expect(page.getByRole('heading', { name: 'Mobile Developer' })).toBeVisible();

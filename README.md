@@ -4,6 +4,12 @@ Worker chạy trên Windows, dùng Playwright và Edge để đọc bài trong n
 
 [Hướng dẫn vận hành](docs/operations.md) · [Cách xếp hạng](docs/matching.md) · [Benchmark lịch sử](docs/benchmark.md)
 
+## Kế hoạch phát triển
+
+[Bộ tài liệu thiết kế Jobs Finder](docs/README.md) tổng hợp yêu cầu, kiến trúc, database, API, giao diện, bảo mật và triển khai. Bắt đầu với [lộ trình](docs/roadmap.md) và [kế hoạch nhập 401 bài](docs/migration.md).
+
+Các lệnh bên dưới dành cho worker JavaScript hiện tại. Bản desktop dự kiến dùng Tauri, chỉ quét khi người dùng bấm **Find Jobs** hoặc gửi lệnh từ dashboard. Website, agent và hạ tầng Cloudflare vẫn đang ở giai đoạn thiết kế.
+
 ## Chạy lần đầu
 
 Cần Microsoft Edge, Node.js và npm, cùng Codex CLI trong PATH. Dự án khai báo Node.js 22 trở lên. Môi trường đã kiểm thử dùng Node.js 24.21.0 và Codex CLI 0.169.0 với model `gpt-6-luna`.

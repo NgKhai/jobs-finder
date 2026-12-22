@@ -6,6 +6,8 @@
 
 **Đích phát triển** — Dashboard riêng tư trên cloud, agent Windows khởi động thủ công, tìm việc theo yêu cầu. Các chương dưới đây mô tả đích đến. Tên bảng, endpoint, trạng thái nội bộ và ngưỡng vận hành là đề xuất kỹ thuật để triển khai và kiểm thử. Chúng chưa phải giao diện đang hoạt động.
 
+**Milestone 2** · [Discover trên máy cá nhân](discover.md) gồm nhập báo cáo, đối soát 401 bài, truy vấn và xem chi tiết từng vị trí. [Migration](migration.md) liệt kê đầu vào và chỉ số gốc.
+
 ## Đọc theo công việc
 
 | Cần quyết định hoặc triển khai | Tài liệu |

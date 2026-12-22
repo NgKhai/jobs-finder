@@ -1,7 +1,9 @@
 # Kế hoạch nhập dữ liệu worker hiện tại
 
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
-Mục tiêu là tái sử dụng kết quả đã có mà không quét Facebook hay gọi Codex. Không chạy migration thật trong PR tài liệu. Bộ gốc nằm ngoài Git, chỉ dùng với tài khoản chủ sở hữu. Không đưa dữ liệu gốc lên staging, demo hoặc CI.
+[Milestone 2 đã triển khai nhập local](discover.md). Xem [script nhập](../apps/api/scripts/import-data.ts) và [đối soát](../apps/api/scripts/snapshot.ts). Bộ gốc nằm ngoài Git, chỉ dùng với tài khoản chủ sở hữu. Không đưa dữ liệu gốc lên staging, demo hoặc CI.
+
+Bảng bên dưới mô tả cả đích dài hạn. Ở M2, hồ sơ và preferences được lưu theo phiên bản trong SQLite, chưa tách thành bảng cloud. Lỗi đối soát dừng toàn bộ lượt nhập. D1 local giữ 358 URL tuyển dụng, 298 nội dung và 472 vị trí. Quy tắc thiếu thông tin đánh dấu 11 vị trí, trong đó 2 vị trí từng đạt Strong hoặc Review. Còn 25 vị trí đề xuất.
 
 ## Đầu vào và đích
 

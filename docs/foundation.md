@@ -2,6 +2,8 @@
 
 [README](../README.md) · [Mục lục](README.md) · [Roadmap](roadmap.md)
 
+Xem [Discover M2](discover.md) để nhập dữ liệu và chạy ứng dụng hiện tại. Trang này mô tả riêng mốc Foundation.
+
 ## Phạm vi chạy được
 
 | Package | Thực hiện trong M1 |

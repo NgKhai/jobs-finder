@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export * from './discover.ts';
 export const healthSchema = z.object({ status: z.literal('ok'), database: z.literal('connected') });
 export const querySchema = z
   .object({ limit: z.coerce.number().int().min(1).max(20).default(10) })

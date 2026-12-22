@@ -22,6 +22,7 @@ import { Button } from '@jobs/ui';
 import { healthPath, demoPath } from '@jobs/shared';
 import { healthSchema, jobsSchema } from '@jobs/contracts';
 import './style.css';
+import { DiscoverJobs } from './DiscoverJobs';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30000 } } });
 async function get(path: string): Promise<unknown> {
@@ -255,7 +256,8 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/demo/*" element={<Discover />} />
-        <Route path="*" element={<Navigate to="/demo" replace />} />
+        <Route path="/app/discover" element={<DiscoverJobs preferences={<Preferences />} />} />
+        <Route path="*" element={<Navigate to="/app/discover" replace />} />
       </Routes>
     </BrowserRouter>
   </QueryClientProvider>,

@@ -73,15 +73,21 @@ async function run(prompt, log, count) {
   }
 }
 
+function promptFor(profile) {
+  const {years,summary,skills,targets,avoid}=profile;
+  return instructions+preferences+'\nCV '+JSON.stringify({years,summary,skills,targets,avoid})+'\nPosts ';
+}
+export function cacheKey(text, profile) {
+  return createHash('sha256').update(JSON.stringify([model,schema,promptFor(profile),redact(text)])).digest('hex');
+}
 export async function inferCodex(entries, profile, directory) {
   const cache=resolve(directory,'codex-cache');
   await mkdir(cache,{recursive:true});
-  const {years,summary,skills,targets,avoid}=profile;
-  const prefix=instructions+preferences+'\nCV '+JSON.stringify({years,summary,skills,targets,avoid})+'\nPosts ';
+  const prefix=promptFor(profile);
   const pending=[];
   for(const entry of entries) {
     const text=redact(entry.text);
-    const key=createHash('sha256').update(JSON.stringify([model,schema,prefix,text])).digest('hex');
+    const key=cacheKey(entry.text, profile);
     const file=join(cache,key+'.json');
     try {
       const saved = JSON.parse(await readFile(file, 'utf8'));

@@ -4,7 +4,7 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
-## Chạy demo Milestone 1
+## Chạy Discover · Milestone 2
 
 Dùng Node.js 24.13+ trong nhánh 24, pnpm 12.4.2 và Windows x64. Mở PowerShell tại root repo.
 
@@ -13,9 +13,21 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Mở [Discover](http://localhost:5173/demo) để tìm kiếm và lưu việc mẫu, chuyển EN/VI hoặc Light/Dark/System. Lệnh dev chuẩn bị hai database local rồi chạy Vite và Hono. Kiểm tra [health](http://127.0.0.1:8787/api/v1/health) và [API mẫu](http://127.0.0.1:8787/api/v1/demo/jobs). Nhấn Ctrl+C để dừng.
+Mở [Discover](http://localhost:5173/app/discover) để tìm kiếm, sắp xếp, xem điểm, lý do, JD gốc, các vị trí cùng bài và link nguồn. Web hỗ trợ EN/VI, Light/Dark/System và mobile. Lệnh dev chuẩn bị SQLite và D1 local, chạy Vite và Hono. Kiểm tra [health](http://127.0.0.1:8787/api/v1/health) và [API việc làm](http://127.0.0.1:8787/api/v1/jobs). Nhấn Ctrl+C để dừng.
 
-Demo đọc 5 vị trí giả lập qua D1 local. Bookmark lưu trong trình duyệt. Không cần tài khoản Cloudflare, Google, Facebook hoặc Codex cho demo. Chưa nhập dữ liệu cá nhân vào website. Tauri mới có thử nghiệm Node sidecar. Xem [lộ trình migration](docs/migration.md) trước khi chuyển dữ liệu thật.
+Máy mới dùng 27 vị trí mẫu. [Demo riêng](http://localhost:5173/demo) luôn dùng 5 vị trí giả và lưu bookmark trong trình duyệt. Không cần đăng nhập để dùng dữ liệu mẫu.
+
+### Nhập dữ liệu worker đã phân tích
+
+Dừng worker và dev server, xem [hướng dẫn Discover](docs/discover.md) và [đầu vào](docs/migration.md). Sau khi chuẩn bị database, chạy các lệnh sau tại root.
+
+```powershell
+pnpm db:import --dry-run
+pnpm db:import --apply
+pnpm dev
+```
+
+Kiểm tra số liệu dry-run trước khi apply. Lệnh nhập dùng báo cáo sẵn có, không quét Facebook hoặc gọi Codex. Web tự chọn bản nhập cá nhân nếu có. **Chỉ chạy trên localhost** cho đến khi có đăng nhập và phân quyền ở Milestone 3. Không chia sẻ thư mục `data/`, `.wrangler/` hoặc cổng dev.
 
 ## Kiểm tra project
 

@@ -2,6 +2,8 @@
 
 [Quay lại README](../README.md) · [Xếp hạng](matching.md)
 
+Chạy từ root monorepo để dùng đúng `groups.json` và `data/`. Xem [Foundation](foundation.md) để cài pnpm và chạy website demo độc lập.
+
 ## Cấu hình và vòng lặp
 
 Chỉ chạy một tiến trình dùng hồ sơ Edge tại một thời điểm. Khi phiên hết hạn, chạy lại bước đăng nhập.
@@ -13,7 +15,7 @@ Chỉ chạy một tiến trình dùng hồ sơ Edge tại một thời điểm.
 | `postsPerGroup` | Số ID riêng biệt cần đọc mỗi nhóm trong một lượt, kể cả bài đã lưu. Đặt 0 để chỉ giới hạn số lần cuộn |
 | `intervalMinutes` | Số phút nghỉ sau mỗi lượt, từ 1 đến 1440 |
 
-`npm run scan` mở Edge, đọc lần lượt các nhóm rồi phân tích. `npm start` thực hiện cùng quy trình, nghỉ đủ `intervalMinutes` **sau khi** hoàn tất và đọc lại `groups.json` trước lượt tiếp theo. Thời gian giữa hai lần bắt đầu bao gồm cả thời gian xử lý.
+`pnpm run scan` mở Edge, đọc lần lượt các nhóm rồi phân tích. `pnpm start` thực hiện cùng quy trình, nghỉ đủ `intervalMinutes` **sau khi** hoàn tất và đọc lại `groups.json` trước lượt tiếp theo. Thời gian giữa hai lần bắt đầu bao gồm cả thời gian xử lý.
 
 ## Hồ sơ ứng viên
 
@@ -23,7 +25,7 @@ Chỉ chạy một tiến trình dùng hồ sơ Edge tại một thời điểm.
 - `targets` mô tả các vị trí muốn tìm, địa điểm và yêu cầu phù hợp.
 - `avoid` mô tả các vị trí cần hạ ưu tiên.
 
-Phân biệt kỹ năng đã dùng trong công việc và kỹ năng từ dự án cá nhân. Thứ tự nhóm nghề và ưu tiên TP.HCM nằm trong [codex.js](../codex.js). Chỉ đổi hồ sơ sẽ không thay đổi thứ tự nhóm này.
+Phân biệt kỹ năng đã dùng trong công việc và kỹ năng từ dự án cá nhân. Thứ tự nhóm nghề và ưu tiên TP.HCM nằm trong [codex.js](../apps/worker/codex.js). Chỉ đổi hồ sơ sẽ không thay đổi thứ tự nhóm này.
 
 ## Dữ liệu và chi phí
 
@@ -33,7 +35,7 @@ Bộ lọc liên hệ chỉ áp dụng cho văn bản bài viết. Tránh đưa 
 
 Codex CLI là bộ phân tích mặc định cho mọi lượt chạy. Không chạy đồng thời hai worker. Mỗi lượt Codex xử lý tối đa 3 lô song song, mỗi lô tối đa 20 bài. Cache trong `data/codex-cache/` phụ thuộc nội dung đã lọc, CV, prompt, schema và model. Khi bị gián đoạn, chạy lại để tiếp tục. Worker xếp các vị trí trong bài trước khi chọn vị trí đại diện. Đọc lại bài gốc trước khi ứng tuyển.
 
-Chạy `npm run usage:codex` trước và sau phân tích. So sánh hai mốc có cùng `resetsAt`. Phần trăm đã dùng bao gồm các phiên Codex khác. Log `data/codex-usage.jsonl` ghi từng lần gọi CLI kể cả khi kết quả bị loại. Token cache nằm trong input và reasoning nằm trong output. Lượt thiếu usage không được tính vào tổng token.
+Chạy `pnpm run usage:codex` trước và sau phân tích. So sánh hai mốc có cùng `resetsAt`. Phần trăm đã dùng bao gồm các phiên Codex khác. Log `data/codex-usage.jsonl` ghi từng lần gọi CLI kể cả khi kết quả bị loại. Token cache nằm trong input và reasoning nằm trong output. Lượt thiếu usage không được tính vào tổng token.
 
 ## Dữ liệu cần giữ khi dọn máy
 
@@ -46,14 +48,14 @@ Chạy `npm run usage:codex` trước và sau phân tích. So sánh hai mốc c�
 | `data/analysis-codex.json` | Báo cáo đầy đủ gần nhất. Chạy thử với `--pilot` ghi riêng vào `data/pilot-codex.json`. |
 | `data/codex-usage.jsonl`, `data/codex-quota.jsonl` | Lịch sử token và các mốc quota |
 
-Nếu có thư mục `data/archive/`, worker bỏ qua thư mục này. Xem [benchmark lịch sử](benchmark.md) để hiểu các số liệu cũ. Chạy `npm test` để kiểm tra cài đặt mà không cần dữ liệu riêng tư.
+Nếu có thư mục `data/archive/`, worker bỏ qua thư mục này. Xem [benchmark lịch sử](benchmark.md) để hiểu các số liệu cũ. Chạy `pnpm test` để kiểm tra cài đặt mà không cần dữ liệu riêng tư.
 
 ## Xử lý sự cố
 
 | Triệu chứng | Cách kiểm tra |
 |---|---|
-| Không có bài mới | Kiểm tra URL nhóm, quyền xem và phiên đăng nhập bằng `npm run login`. Bộ thu thập có thể bỏ sót ảnh, bài bị cắt hoặc liên kết chưa tải. |
+| Không có bài mới | Kiểm tra URL nhóm, quyền xem và phiên đăng nhập bằng `pnpm run login`. Bộ thu thập có thể bỏ sót ảnh, bài bị cắt hoặc liên kết chưa tải. |
 | CLI không chạy | Kiểm tra `Get-Command codex`, `codex --version` và `codex login status` trong cùng terminal chạy worker. |
-| CLI lỗi hoặc hết quota | Sau khi khắc phục, dùng `npm run analyze` để tiếp tục từ các kết quả đã lưu. Không cần quét lại Facebook. |
+| CLI lỗi hoặc hết quota | Sau khi khắc phục, dùng `pnpm run analyze` để tiếp tục từ các kết quả đã lưu. Không cần quét lại Facebook. |
 | Báo cáo chưa thay đổi sau khi lỗi | Báo cáo chính chỉ được thay thế sau khi cả lượt thành công. Mỗi tiến trình CLI có giới hạn 240 giây. Worker thử lại tối đa hai lần với bài có kết quả không hợp lệ. |
-| Tùy chọn không hợp lệ | Dùng `npm run scan`, `npm start` hoặc `npm run analyze` trực tiếp. Chỉ lệnh phân tích hỗ trợ `--pilot`. |
+| Tùy chọn không hợp lệ | Dùng `pnpm run scan`, `pnpm start` hoặc `pnpm run analyze` trực tiếp. Chỉ lệnh phân tích hỗ trợ `--pilot`. |

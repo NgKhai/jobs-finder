@@ -1,0 +1,34 @@
+{
+  "name": "@jobs/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^19.2",
+    "react-dom": "^19.2",
+    "react-router-dom": "^7.13",
+    "@tanstack/react-query": "^5.90",
+    "lucide-react": "^0.577.0",
+    "i18next": "^25.8",
+    "react-i18next": "^16.5",
+    "@fontsource-variable/geist": "^5.2",
+    "@fontsource-variable/geist-mono": "^5.2",
+    "@jobs/ui": "workspace:*",
+    "@jobs/contracts": "workspace:*",
+    "@jobs/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "vite": "^7.3",
+    "@vitejs/plugin-react": "^5.1",
+    "tailwindcss": "^4.2",
+    "@tailwindcss/vite": "^4.2"
+  }
+}

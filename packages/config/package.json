@@ -1,0 +1,8 @@
+{
+  "name": "@jobs/config",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "dependencies": {},
+  "devDependencies": {}
+}

@@ -1,6 +1,8 @@
 # Jobs Finder · Tài liệu sản phẩm và kỹ thuật
 
-**Trạng thái tại [eb76417](https://github.com/NgKhai/jobs-finder/commit/eb76417)** — Repository có worker JavaScript trên Windows, Edge, Codex CLI, cache và báo cáo JSON. Dùng [README gốc](../README.md), [vận hành](operations.md), [matching](matching.md) và [benchmark](benchmark.md) để chạy bản này.
+**Milestone 1** — [Cài đặt và kiểm thử Foundation](foundation.md). Monorepo đã có demo React, Hono, D1 local, SQLite và thử nghiệm Tauri. Các chương thiết kế sau đây vẫn mô tả đích đến.
+
+**Mốc trước Foundation tại [eb76417](https://github.com/NgKhai/jobs-finder/commit/eb76417)** — Repository có worker JavaScript trên Windows, Edge, Codex CLI, cache và báo cáo JSON. Dùng [README gốc](../README.md), [vận hành](operations.md), [matching](matching.md) và [benchmark](benchmark.md) để chạy bản này.
 
 **Đích phát triển** — Dashboard riêng tư trên cloud, agent Windows khởi động thủ công, tìm việc theo yêu cầu. Các chương dưới đây mô tả đích đến. Tên bảng, endpoint, trạng thái nội bộ và ngưỡng vận hành là đề xuất kỹ thuật để triển khai và kiểm thử. Chúng chưa phải giao diện đang hoạt động.
 

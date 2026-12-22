@@ -1,19 +1,42 @@
 {
-  "name": "jobs-finder-facebook",
+  "name": "jobs-finder",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.4.2",
   "engines": {
-    "node": ">=22"
+    "node": ">=24.13.0 <25"
   },
   "scripts": {
-    "login": "node worker.js login",
-    "scan": "node worker.js scan",
-    "analyze": "node worker.js analyze",
-    "usage:codex": "node usage.js",
-    "start": "node worker.js start",
-    "test": "node --test"
+    "dev": "pnpm db:migrate && pnpm db:seed && turbo run dev --filter=@jobs/web --filter=@jobs/api",
+    "dev:web": "pnpm --filter @jobs/web dev",
+    "dev:api": "pnpm --filter @jobs/api dev",
+    "dev:desktop": "pnpm --filter @jobs/desktop tauri dev",
+    "build": "turbo run build",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit && turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "playwright test",
+    "db:migrate": "pnpm --filter @jobs/api migrate && pnpm --filter @jobs/local-database migrate",
+    "db:seed": "pnpm --filter @jobs/api seed && pnpm --filter @jobs/local-database seed",
+    "worker:scan": "node apps/worker/worker.js scan",
+    "worker:analyze": "node apps/worker/worker.js analyze",
+    "login": "node apps/worker/worker.js login",
+    "scan": "node apps/worker/worker.js scan",
+    "analyze": "node apps/worker/worker.js analyze",
+    "usage:codex": "node apps/worker/usage.js",
+    "start": "node apps/worker/worker.js start"
   },
-  "dependencies": {
-    "playwright-core": "^1.66.1"
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^24",
+    "turbo": "^2.8",
+    "eslint": "^9.39",
+    "@eslint/js": "^9.39",
+    "typescript-eslint": "^8.56",
+    "globals": "^17",
+    "prettier": "^3.8",
+    "@playwright/test": "1.66.1"
   }
 }

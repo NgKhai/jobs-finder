@@ -1,0 +1,48 @@
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import 'tailwindcss';
+@source "../../../packages/ui/src";
+@theme {
+  --font-sans: 'Geist Variable', sans-serif;
+  --font-mono: 'Geist Mono Variable', monospace;
+  --color-surface: var(--background);
+  --color-muted: var(--secondary);
+  --color-ink: var(--foreground);
+  --color-subtle: var(--description);
+  --color-line: var(--border);
+}
+:root {
+  --background: #fff;
+  --secondary: #fafafa;
+  --foreground: #171717;
+  --description: #666;
+  --border: #eaeaea;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --background: #000;
+  --secondary: #0a0a0a;
+  --foreground: #ededed;
+  --description: #a1a1a1;
+  --border: #262626;
+  color-scheme: dark;
+}
+body {
+  @apply bg-surface text-ink antialiased;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #4275de;
+  outline-offset: 2px;
+}
+svg {
+  flex-shrink: 0;
+}
+select {
+  background: var(--background);
+}

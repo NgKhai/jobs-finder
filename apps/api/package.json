@@ -1,0 +1,27 @@
+{
+  "name": "@jobs/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "wrangler dev --local --port 8787",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "migrate": "wrangler d1 migrations apply jobs-finder --local",
+    "seed": "wrangler d1 execute jobs-finder --local --file=../../packages/database/seed.sql",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.1",
+    "hono": "^4.12",
+    "@jobs/contracts": "workspace:*",
+    "@jobs/database": "workspace:*",
+    "@jobs/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^24",
+    "wrangler": "^4.70",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "vitest": "^4"
+  }
+}

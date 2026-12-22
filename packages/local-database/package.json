@@ -1,0 +1,19 @@
+{
+  "name": "@jobs/local-database",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "migrate": "node src/cli.ts migrate",
+    "seed": "node src/cli.ts seed",
+    "test": "node --test src/db.test.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.1"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^24"
+  }
+}

@@ -4,7 +4,13 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
-## Chạy Discover · Milestone 2
+## Milestone 3 · Đăng nhập và triển khai
+
+Xem [hướng dẫn Cloudflare, Google và GitHub Environments](docs/cloud-setup.md) để tạo staging, cấu hình Google OAuth và xét duyệt production. Cloud yêu cầu tài khoản Google trong danh sách mời. Mỗi tài khoản chỉ đọc snapshot được gán. Staging có dữ liệu giả riêng. Production ban đầu trống. Demo chạy trong trình duyệt.
+
+`pnpm build` và `pnpm cloud:check` kiểm tra cả hai cấu hình Worker mà không deploy. Kiểm tra job `deploy` và đăng nhập trên domain thật để xác nhận phát hành.
+
+## Chạy Discover local
 
 Dùng Node.js 24.13+ trong nhánh 24, pnpm 12.4.2 và Windows x64. Mở PowerShell tại root repo.
 
@@ -27,7 +33,7 @@ pnpm db:import --apply
 pnpm dev
 ```
 
-Kiểm tra số liệu dry-run trước khi apply. Lệnh nhập dùng báo cáo sẵn có, không quét Facebook hoặc gọi Codex. Web tự chọn bản nhập cá nhân nếu có. **Chỉ chạy trên localhost** cho đến khi có đăng nhập và phân quyền ở Milestone 3. Không chia sẻ thư mục `data/`, `.wrangler/` hoặc cổng dev.
+Kiểm tra số liệu dry-run trước khi apply. Lệnh nhập dùng báo cáo sẵn có, không quét Facebook hoặc gọi Codex. Web local tự chọn bản nhập cá nhân nếu có. **Chỉ chạy dev trên localhost** vì chế độ này bỏ qua Google. Không chia sẻ thư mục `data/`, `.wrangler/` hoặc cổng dev.
 
 ## Kiểm tra project
 
@@ -37,6 +43,7 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm cloud:check
 pnpm db:migrate
 pnpm db:seed
 pnpm test:e2e

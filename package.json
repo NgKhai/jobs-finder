@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm db:migrate && pnpm db:seed && turbo run dev --filter=@jobs/web --filter=@jobs/api",
+    "cloud:check": "node apps/api/scripts/cloud.mjs staging check && node apps/api/scripts/cloud.mjs production check",
     "dev:web": "pnpm --filter @jobs/web dev",
     "dev:api": "pnpm --filter @jobs/api dev",
     "dev:desktop": "pnpm --filter @jobs/desktop tauri dev",

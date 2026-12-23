@@ -2,10 +2,8 @@ import { Hono } from 'hono';
 import { discoverQuery, listResult, jobId, detailResult } from '@jobs/contracts';
 import { searchKey } from '@jobs/shared';
 
-type Bindings = { DB: D1Database; DISCOVER?: string };
-type Head = { scope: 'local' | 'fixture'; snapshot: string };
-type Context = { Bindings: Bindings; Variables: { head: Head; requestId: string } };
-const routes = new Hono<Context>();
+import { identity, local, failure, type Env, type Head } from './access';
+const routes = new Hono<Env>();
 const columns = `j.id,j.title,j.location,j.experience,j.skills,j.first_seen_at AS firstSeenAt,
  j.needs_info AS needsInfo,m.fit,m.priority,m.score,
  (SELECT count(*) FROM job_sources js JOIN posts p ON p.content_hash=js.content_hash AND p.snapshot=js.snapshot
@@ -16,6 +14,39 @@ function error(requestId: string, code: string, message: string) {
 }
 
 routes.use('*', async (c, next) => {
+  c.header('Cache-Control', 'private, no-store');
+  if (!local(c)) {
+    if (!c.env?.STAGE) return c.notFound();
+    const user = await identity(c);
+    if (!user) return failure(c, 401, 'UNAUTHENTICATED');
+    const head =
+      c.env.STAGE === 'staging'
+        ? await c.env.DB.prepare(
+            "SELECT scope,snapshot FROM discover_heads WHERE scope='fixture'",
+          ).first<Head>()
+        : await c.env.DB.prepare(
+            "SELECT 'private' AS scope,snapshot FROM user_snapshots WHERE active=1 AND user_id=?",
+          )
+            .bind(user.id)
+            .first<Head>();
+    if (!head) {
+      if (c.env.STAGE === 'staging') return failure(c, 503, 'NO_FIXTURE');
+      if (c.req.path !== '/api/v1/jobs') return c.notFound();
+      if (!discoverQuery.safeParse(c.req.query()).success)
+        return c.json(error(c.var.requestId, 'INVALID_QUERY', 'Invalid filters'), 400);
+      return c.json(
+        listResult.parse({
+          dataset: 'private',
+          snapshot: '0'.repeat(64),
+          items: [],
+          nextCursor: null,
+          total: 0,
+        }),
+      );
+    }
+    c.set('head', head);
+    return next();
+  }
   const mode = c.env?.DISCOVER;
   const origin = c.req.header('Origin');
   if (origin && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):(5173|8787)$/.test(origin))

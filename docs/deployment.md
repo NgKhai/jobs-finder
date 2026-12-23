@@ -1,6 +1,10 @@
 # Triển khai và phát hành
 
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
+## Phát hành Milestone 3
+
+Dùng [runbook M3](cloud-setup.md) cho các bước hiện hành. Deploy cần SHA được duyệt trong repository variables và environment tương ứng. Agent ghép nối thuộc M6. Việc nhập báo cáo hiện chỉ chạy local.
+
 ## Ba môi trường
 
 | Môi trường | API và giao diện | Dữ liệu và danh tính |

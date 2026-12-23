@@ -1,5 +1,6 @@
 name: Jobs Finder
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -29,6 +30,45 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm build
+      - run: pnpm cloud:check
       - run: pnpm test:e2e
       - run: pnpm --filter @jobs/desktop probe
       - run: cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+
+  deploy:
+    needs: verify
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       vars.STAGING_SHA == github.event.pull_request.head.sha) ||
+      (github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+       vars.PRODUCTION_SHA == github.sha)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ github.event_name == 'pull_request' && 'staging' || 'production' }}
+    concurrency:
+      group: release-${{ github.event_name == 'pull_request' && 'staging' || 'production' }}
+      cancel-in-progress: false
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_HIDE_BANNER: 'true'
+      DEPLOY_STAGE: ${{ github.event_name == 'pull_request' && 'staging' || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@12.4.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @jobs/web build
+      - name: Migrate D1, publish Worker and check access
+        run: node apps/api/scripts/cloud.mjs "$DEPLOY_STAGE" deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WORKERS_SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          INVITED_EMAILS: ${{ secrets.INVITED_EMAILS }}

@@ -57,7 +57,7 @@ export const listResult = z.object({
   items: z.array(listing),
   total: z.number(),
   nextCursor: z.string().nullable(),
-  dataset: z.enum(['fixture', 'local']),
+  dataset: z.enum(['fixture', 'local', 'private']),
   snapshot: id,
 });
 export const detailResult = listing.extend({

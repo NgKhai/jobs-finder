@@ -1,6 +1,13 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 const en = {
+  private: 'Private workspace',
+  invite: 'Sign in with your invited Google account to view your job matches.',
+  google: 'Continue with Google',
+  denied: 'Sign-in failed. Check your invitation and try again.',
+  tryDemo: 'Explore the demo',
+  logout: 'Sign out',
+  logoutError: 'Could not sign out. Try again.',
   recommended: 'Recommended',
   'needs-info': 'Needs more info',
   local: 'Local data',
@@ -48,6 +55,13 @@ const en = {
   skills: 'Skills',
 };
 const vi: Record<keyof typeof en, string> = {
+  private: 'Không gian riêng',
+  invite: 'Đăng nhập bằng tài khoản Google đã được mời để xem việc làm phù hợp.',
+  google: 'Tiếp tục với Google',
+  denied: 'Đăng nhập không thành công. Kiểm tra lại tài khoản được mời và thử lại.',
+  tryDemo: 'Xem bản mẫu',
+  logout: 'Đăng xuất',
+  logoutError: 'Chưa đăng xuất được. Vui lòng thử lại.',
   recommended: 'Đề xuất',
   'needs-info': 'Thiếu thông tin',
   local: 'Dữ liệu máy',

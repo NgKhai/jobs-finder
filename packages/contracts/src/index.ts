@@ -1,5 +1,9 @@
 import { z } from 'zod';
 export * from './discover.ts';
+export const sessionSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('local') }),
+  z.object({ mode: z.literal('cloud'), user: z.object({ id: z.string(), email: z.email() }) }),
+]);
 export const healthSchema = z.object({ status: z.literal('ok'), database: z.literal('connected') });
 export const querySchema = z
   .object({ limit: z.coerce.number().int().min(1).max(20).default(10) })

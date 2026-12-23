@@ -1,0 +1,177 @@
+import { expect, it, vi, afterEach } from 'vitest';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { readFileSync, readdirSync } from 'node:fs';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import app from '../src/index.ts';
+import { digest } from '../src/access.ts';
+import { publish } from './store.ts';
+import { smoke } from './smoke.mjs';
+import { readSnapshot } from './snapshot.ts';
+
+const origin = 'https://jobs.example.org';
+const owner = 'owner@example.org';
+const callback = '/api/v1/auth/google/callback';
+const pair = await generateKeyPair('RS256');
+const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'test', alg: 'RS256' };
+function database() {
+  const db = new DatabaseSync(':memory:');
+  const migrations = new URL('../../../packages/database/migrations/', import.meta.url);
+  for (const file of readdirSync(migrations).sort())
+    db.exec(readFileSync(new URL(file, migrations), 'utf8'));
+  function prepare(sql: string, args: SQLInputValue[] = []) {
+    const stmt = db.prepare(sql);
+    return {
+      bind: (...values: SQLInputValue[]): unknown => prepare(sql, values),
+      first: (column?: string) => {
+        const row = stmt.get(...args);
+        return column ? row?.[column] : row;
+      },
+      all: async () => ({ results: stmt.all(...args) }),
+      run: () => ({ meta: stmt.run(...args) }),
+    };
+  }
+
+  const DB = {
+    prepare,
+    batch: (statements: { run: () => unknown }[]) => statements.map((s) => s.run()),
+  } as unknown as D1Database;
+  const env = {
+    DB,
+    APP_ORIGIN: origin,
+    STAGE: 'production',
+    GOOGLE_CLIENT_ID: 'client',
+    GOOGLE_CLIENT_SECRET: 'test-only',
+    OWNER_EMAIL: owner,
+  };
+  const request = async (
+    path: string,
+    cookie = '',
+    headers: Record<string, string> = {},
+    method = 'GET',
+  ) => app.request(origin + path, { headers: { cookie, ...headers }, method }, env);
+  return { request, db, env };
+}
+afterEach(() => vi.unstubAllGlobals());
+const firstCookie = (res: Response) =>
+  res.headers
+    .getSetCookie()
+    .find((s) => s.includes('__Host-flow='))
+    ?.split(';')[0] ?? '';
+it('binds the callback to a browser, checks Google claims and revokes sessions', async () => {
+  const { db, request } = database();
+  let token = '';
+  const network = vi.fn(async (url: string | URL) =>
+    String(url).includes('/certs') ? Response.json({ keys: [jwk] }) : Response.json({ id_token: token }),
+  );
+  vi.stubGlobal('fetch', network);
+  async function login(overrides: Record<string, unknown> = {}) {
+    const start = await request('/api/v1/auth/google');
+    const params = new URL(start.headers.get('Location')!).searchParams;
+    expect(params.get('redirect_uri')).toBe(origin + callback);
+    expect(params.get('code_challenge_method')).toBe('S256');
+    const url = callback + '?state=' + params.get('state') + '&code=example';
+    const browser = firstCookie(start);
+    const calls = network.mock.calls.length;
+    expect((await request(url, browser + 'x')).headers.get('location')).toContain('denied');
+    expect(network.mock.calls.length).toBe(calls);
+    token = await new SignJWT({
+      email: owner,
+      email_verified: true,
+      sub: 'subject',
+      iss: 'https://accounts.google.com',
+      aud: 'client',
+      nonce: params.get('nonce'),
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 60,
+      ...overrides,
+    })
+      .setProtectedHeader({ alg: 'RS256', kid: 'test' })
+      .sign(pair.privateKey);
+    const result = await request(url, browser);
+    expect((await request(url, browser)).headers.get('Location')).toContain('denied');
+    return result;
+  }
+  for (const bad of [
+    { email: 'other@example.org' },
+    { email_verified: false },
+    { nonce: 'wrong' },
+    { exp: 1 },
+    { aud: 'other' },
+    { iss: 'bad' },
+  ])
+    expect((await login(bad)).headers.get('location')).toContain('denied');
+  const success = await login();
+  expect(success.headers.get('location')).toBe('/app/discover');
+  const value = success.headers.getSetCookie().find((c) => c.startsWith('__Host-jobs='))!;
+  expect(value).toMatch(/HttpOnly/);
+  expect(value).toMatch(/Secure/);
+  const cookie = value.split(';')[0]!;
+  expect((await request('/api/v1/me', cookie)).status).toBe(200);
+  expect((await login({ sub: 'different' })).headers.get('location')).toContain('denied');
+  const second = await login();
+  const fresh = second.headers
+    .getSetCookie()
+    .find((c) => c.startsWith('__Host-jobs='))!
+    .split(';')[0]!;
+  const logout = '/api/v1/auth/logout';
+  expect((await request(logout, cookie, { Origin: 'https://outside.example.org' }, 'POST')).status).toBe(
+    403,
+  );
+  expect(
+    (await request(logout, cookie, { Origin: origin, 'X-Jobs-CSRF': 'logout' }, 'POST')).status,
+  ).toBe(204);
+  expect((await request('/api/v1/me', cookie)).status).toBe(401);
+  db.exec('UPDATE invitations SET revoked_at=1');
+  expect((await request('/api/v1/me', fresh)).status).toBe(401);
+  expect((await login()).headers.get('location')).toContain('denied');
+  db.close();
+});
+it('checks cloud routing and idempotent staging seed through the deployment smoke suite', async () => {
+  const { request, env, db } = database();
+  env.STAGE = 'staging';
+  const seed = readFileSync(new URL('./staging.sql', import.meta.url), 'utf8');
+  db.exec(seed);
+  db.exec(seed);
+  const assets = {
+    fetch: async (req: Request) =>
+      new Response(new URL(req.url).pathname === '/index.html' ? '<div id="root"></div>' : 'unexpected'),
+  };
+  vi.stubGlobal('fetch', async (url: string) => app.request(url, {}, { ...env, ASSETS: assets }));
+  await smoke(origin);
+  expect((await request('/api/v1/demo/jobs')).status).toBe(404);
+  db.prepare('INSERT INTO invitations(email) VALUES(?)').run(owner);
+  db.prepare('INSERT INTO users VALUES(?,?,?,1)').run('mine', 'sub', owner);
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(await digest('valid'), 'mine', 4102444800);
+  const cookie = '__Host-jobs=valid';
+  const list = (await (await request('/api/v1/jobs', cookie)).json()) as { items: { id: string }[] };
+  expect(list.items).toHaveLength(1);
+  expect((await request('/api/v1/jobs/' + list.items[0]!.id, cookie)).status).toBe(200);
+  db.close();
+});
+it('isolates production users, staging, and expired cookies', async () => {
+  const { request, env, db } = database();
+  const snapshot = readSnapshot('fixture');
+  await publish(env.DB, snapshot);
+  const path = '/api/v1/jobs';
+  const detail = path + '/' + snapshot.contents[0]!.jobs[0]!.id;
+  expect((await request(path)).status).toBe(401);
+  expect((await request('/app/discover')).status).toBe(404);
+  db.prepare('INSERT INTO invitations(email) VALUES(?)').run(owner);
+  db.prepare('INSERT INTO users VALUES(?,?,?,1)').run('mine', 'sub', owner);
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(await digest('valid'), 'mine', 4102444800);
+  const cookie = '__Host-jobs=valid';
+  expect(await (await request(path, cookie)).json()).toMatchObject({ items: [], dataset: 'private' });
+  expect((await request(detail, cookie)).status).toBe(404);
+  env.STAGE = 'staging';
+  expect((await request(detail, cookie)).status).toBe(200);
+  env.STAGE = 'production';
+  db.prepare('INSERT INTO user_snapshots VALUES(?,?,1)').run(snapshot.id, 'mine');
+  expect((await request(detail, cookie)).status).toBe(200);
+  db.exec(
+    "INSERT INTO invitations(email) VALUES('other@example.org'); INSERT INTO users VALUES('other','sub2','other@example.org',1); UPDATE user_snapshots SET user_id='other'",
+  );
+  expect((await request(detail, cookie)).status).toBe(404);
+  db.exec('UPDATE sessions SET expires_at=1');
+  expect((await request(path, cookie)).status).toBe(401);
+  db.close();
+});

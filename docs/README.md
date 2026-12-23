@@ -8,6 +8,8 @@
 
 **Milestone 2** · [Discover trên máy cá nhân](discover.md) gồm nhập báo cáo, đối soát 401 bài, truy vấn và xem chi tiết từng vị trí. [Migration](migration.md) liệt kê đầu vào và chỉ số gốc.
 
+**Milestone 3** · [Thiết lập đăng nhập và phát hành](cloud-setup.md) hướng dẫn cấu hình môi trường, đăng ký callback Google, duyệt SHA, kiểm tra phân quyền và rollback. Cần kiểm chứng trên tài khoản thật trước khi xác nhận phát hành.
+
 ## Đọc theo công việc
 
 | Cần quyết định hoặc triển khai | Tài liệu |

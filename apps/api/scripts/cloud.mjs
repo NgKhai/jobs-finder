@@ -61,7 +61,6 @@ const config = {
       migrations_dir: '../../packages/database/migrations',
     },
   ],
-  r2_buckets: [{ binding: 'FILES', bucket_name: name + '-private' }],
 };
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const wrangler = join(cwd, 'node_modules/wrangler/bin/wrangler.js');

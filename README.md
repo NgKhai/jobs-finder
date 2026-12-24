@@ -6,7 +6,7 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 ## Milestone 3 · Đăng nhập và triển khai
 
-Xem [hướng dẫn Cloudflare, Google và GitHub Environments](docs/cloud-setup.md) để tạo staging, cấu hình Google OAuth và xét duyệt production. Cloud yêu cầu tài khoản Google trong danh sách mời. Mỗi tài khoản chỉ đọc snapshot được gán. Staging có dữ liệu giả riêng. Production ban đầu trống. Demo chạy trong trình duyệt.
+Xem [hướng dẫn Cloudflare, Google và GitHub Environments](docs/cloud-setup.md) để tạo staging, cấu hình Google OAuth và xét duyệt production. Cloud yêu cầu tài khoản Google trong danh sách mời. Mỗi tài khoản chỉ đọc snapshot được gán. Staging có dữ liệu giả riêng. Production ban đầu trống. M3 không yêu cầu R2. Tệp CV vẫn ở máy cá nhân. Demo chạy trong trình duyệt.
 
 `pnpm build` và `pnpm cloud:check` kiểm tra cả hai cấu hình Worker mà không deploy. Kiểm tra job `deploy` và đăng nhập trên domain thật để xác nhận phát hành.
 

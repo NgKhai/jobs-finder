@@ -6,22 +6,19 @@ Mã nguồn hỗ trợ ba môi trường. `pnpm dev` giữ nguyên đường ch�
 
 ## 1. Cloudflare
 
-Mở [Cloudflare Dashboard](https://dash.cloudflare.com/), chọn tài khoản và mở Workers & Pages. Tạo hoặc xem [subdomain workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Nếu là `khai.workers.dev` thì `WORKERS_SUBDOMAIN` là `khai`. Ghi lại Account ID. Nếu R2 yêu cầu kích hoạt thanh toán, kiểm tra điều kiện và ngân sách trước khi bật.
+Mở [Cloudflare Dashboard](https://dash.cloudflare.com/), chọn tài khoản và mở Workers & Pages. Tạo hoặc xem [subdomain workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Nếu là `khai.workers.dev` thì `WORKERS_SUBDOMAIN` là `khai`. Ghi lại Account ID. M3 chỉ dùng Workers, Static Assets và D1. Tạm hoãn R2 đến khi cần lưu CV. Không cần bật R2 hoặc thêm thẻ cho bước này.
 
-Tại root repo, mở PowerShell. Đăng nhập Wrangler với đúng tài khoản. Kiểm tra tài nguyên đang có và chỉ chạy lệnh create cho tài nguyên còn thiếu. Có thể tạo tương đương trên dashboard. Giữ hai bucket ở chế độ private. Worker do Actions tạo trong lần phát hành đầu tiên.
+Tại root repo, mở PowerShell. Đăng nhập Wrangler với đúng tài khoản. Kiểm tra tài nguyên đang có và chỉ chạy lệnh create cho tài nguyên còn thiếu. Có thể tạo tương đương trên dashboard. Worker do Actions tạo trong lần phát hành đầu tiên.
 
 ```powershell
 pnpm --filter @jobs/api exec wrangler login
 pnpm --filter @jobs/api exec wrangler whoami
 pnpm --filter @jobs/api exec wrangler d1 list
-pnpm --filter @jobs/api exec wrangler r2 bucket list
 pnpm --filter @jobs/api exec wrangler d1 create jobs-finder-staging
 pnpm --filter @jobs/api exec wrangler d1 create jobs-finder-production
-pnpm --filter @jobs/api exec wrangler r2 bucket create jobs-finder-staging-private
-pnpm --filter @jobs/api exec wrangler r2 bucket create jobs-finder-production-private
 ```
 
-Ghi lại database ID riêng của từng D1. Không dùng ID của `apps/api/wrangler.jsonc` cho cloud. Tạo [API token cho Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) giới hạn trong tài khoản triển khai, với quyền sửa Workers Scripts và D1. Cấp quyền đọc thông tin tài khoản và R2 cần thiết cho binding khi được yêu cầu. Tách token giữa hai môi trường. Với cùng tài khoản, token có quyền sửa D1 toàn account có thể tiếp cận cả hai DB. Dùng tài khoản riêng nếu cần ranh giới hạ tầng độc lập. Không chia sẻ token hoặc Global API Key qua chat.
+Ghi lại database ID riêng của từng D1. Không dùng ID của `apps/api/wrangler.jsonc` cho cloud. Tạo [API token cho Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) giới hạn trong tài khoản triển khai, với quyền sửa Workers Scripts và D1. Không cấp quyền R2. Tách token giữa hai môi trường. Với cùng tài khoản, token có quyền sửa D1 toàn account có thể tiếp cận cả hai DB. Dùng tài khoản riêng nếu cần ranh giới hạ tầng độc lập. Không chia sẻ token hoặc Global API Key qua chat.
 
 ## 2. Google Cloud
 

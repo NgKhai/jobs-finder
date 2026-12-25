@@ -9,7 +9,16 @@ REST cùng origin, tiền tố `/api/v1`. JSON UTF-8, thời gian UTC, ID dạng
 
 Trên cloud, `GET /api/v1/auth/google` bắt đầu đăng nhập. Callback Google trả trình duyệt về Discover hoặc `/login?error=denied`. `GET /api/v1/me` trả `mode` và trên cloud có `user.id`, `user.email`. Chưa đăng nhập nhận 401. `POST /api/v1/auth/logout` yêu cầu đúng Origin, cookie và header `X-Jobs-CSRF: logout`. Thành công trả 204. Không nhận user ID từ query. Xem [runbook](cloud-setup.md).
 
-## API cho dashboard
+## Các route M4 đã triển khai
+
+Xem [contracts](../packages/contracts/src/discover.ts) và [workspace](workspace.md). API dùng cùng origin với web. Các lệnh ghi bên dưới yêu cầu JSON, Origin hợp lệ và header `X-Jobs-CSRF: workspace`. Server suy ra actor từ session, chỉ cho sửa job thuộc snapshot hiện hành. Mã 400 cho đầu vào sai, 401 cho thiếu phiên, 403 khi CSRF sai, 404 cho vị trí ngoài phạm vi, 409 khi revision cũ.
+
+- GET /jobs nhận view recommended, all, needs-info, saved hoặc hidden. Các bộ lọc gồm q, fit, priority, mode, level, salary, minSalary, skill, experience, location, source, completeness, minScore, since, saved, read. Sort nhận priority, score hoặc newest. Phân trang bằng limit và cursor.
+- GET /jobs/:id trả thêm notes, revision, jdRevision và supplement. PATCH /jobs/:id/state yêu cầu revision và ít nhất một trường read, saved, hidden, notes. POST /jobs/:id/feedback nhận reason và comment. POST /jobs/:id/revisions nhận body và revision tương ứng với jdRevision.
+- POST /jobs/import nhận body, url HTTPS hoặc null và notes. Trùng nội dung trong cùng tài khoản trả 200 với duplicate, tạo mới trả 201. GET /imports trả các JD dán thủ công.
+- GET /overview nhận days bằng all, 7, 30 hoặc 90. GET và PUT /preferences đọc và tạo phiên bản. GET và PATCH /settings đọc và thay thế thiết lập. Gửi lại cấu trúc đã đọc cùng revision khi ghi.
+
+## API cho dashboard và các mốc tiếp theo
 
 | Method và đường dẫn | Kết quả hoặc tác dụng |
 |---|---|

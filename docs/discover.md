@@ -6,7 +6,7 @@ Từ M3, [đăng nhập cloud](cloud-setup.md) tách riêng với dev. Demo hi�
 
 ## Dùng thử
 
-Chạy `pnpm dev` từ thư mục gốc. Mở [Discover](http://localhost:5173/app/discover). Nhãn **Sample data** chỉ bộ dữ liệu giả có 27 vị trí, hai nguồn cho cùng một bài và một bài tuyển hai vị trí. Khi đã nhập báo cáo riêng, **Local data** xác nhận API đang đọc bản nhập gần nhất được kích hoạt. Đường dẫn [Demo](http://localhost:5173/demo) vẫn chỉ đọc 5 tin mẫu từ bảng riêng. Không chia sẻ cổng dev qua mạng hay tunnel. Mốc 3 sẽ bổ sung đăng nhập và phân quyền.
+Chạy `pnpm dev` từ thư mục gốc. Mở [Discover](http://localhost:5173/app/discover). Nhãn **Sample data** chỉ bộ dữ liệu giả có 27 vị trí, hai nguồn cho cùng một bài và một bài tuyển hai vị trí. Khi đã nhập báo cáo riêng, **Local data** xác nhận API đang đọc bản nhập gần nhất được kích hoạt. Đường dẫn [Demo](http://localhost:5173/demo) chỉ dùng 5 tin mẫu trong trình duyệt. Không chia sẻ cổng dev qua mạng hay tunnel. Trên cloud, [đăng nhập và phân quyền](cloud-setup.md) có từ M3. Xem [quản lý từng vị trí](workspace.md) cho các thao tác ghi M4.
 
 Trên desktop, chọn một dòng để xem chi tiết bên phải. Trên điện thoại, chạm vào dòng rồi dùng nút quay lại. Điểm và giải thích thuộc về từng vị trí. Các vị trí cùng một bài dùng chung nội dung JD và danh sách nguồn. Mở từng link Facebook bằng trình duyệt của bạn để kiểm tra thời hạn và điều kiện. Ngày hiển thị là lúc worker thấy bài lần đầu. Facebook có thể yêu cầu đăng nhập hoặc quyền vào nhóm.
 

@@ -10,6 +10,8 @@
 
 **Milestone 3** · [Thiết lập đăng nhập và phát hành](cloud-setup.md) hướng dẫn cấu hình môi trường, đăng ký callback Google, duyệt SHA, kiểm tra phân quyền và rollback. Cần kiểm chứng trên tài khoản thật trước khi xác nhận phát hành.
 
+**Milestone 4** · [Dashboard cá nhân](workspace.md) và [nhập dữ liệu một lần lên D1](import-d1.md). Các chức năng chờ agent và CV được ghi rõ trong roadmap.
+
 ## Đọc theo công việc
 
 | Cần quyết định hoặc triển khai | Tài liệu |

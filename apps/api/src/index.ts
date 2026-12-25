@@ -5,6 +5,7 @@ import { desc, sql } from 'drizzle-orm';
 import { demoJobs } from '@jobs/database';
 import { healthSchema, querySchema, jobsSchema, errorSchema } from '@jobs/contracts';
 import { healthPath, demoPath, jobsPath } from '@jobs/shared';
+import workspace, { protect } from './workspace';
 import discover from './discover';
 
 import { auth, identity, me, type Env } from './access';
@@ -12,6 +13,9 @@ const app = new Hono<Env>();
 app.use('*', requestId());
 app.route('/api/v1/auth', auth);
 app.get('/api/v1/me', me);
+for (const path of ['jobs', 'overview', 'preferences', 'imports', 'settings'])
+  app.use('/api/v1/' + path + '/*', protect);
+app.route('/api/v1', workspace);
 app.route(jobsPath, discover);
 function failure(requestId: string, code: string, message: string) {
   return errorSchema.parse({ error: { requestId, code, message } });

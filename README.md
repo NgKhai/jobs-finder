@@ -4,6 +4,14 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
+## Milestone 4 · Dashboard cá nhân
+
+[Hướng dẫn sử dụng](docs/workspace.md) · [Nhập một lần lên D1](docs/import-d1.md)
+
+Discover có Split, Table, Cards, bộ lọc và phím tắt. Lưu, ẩn, đánh dấu đã đọc, ghi chú và phản hồi theo từng vị trí. Overview tổng hợp dữ liệu, Preferences quản lý ưu tiên, Settings lưu ngôn ngữ và giao diện. Dán JD tại `/app/imports` hoặc bổ sung JD trong chi tiết. Việc phân tích lại qua agent thuộc M6.
+
+Chạy `pnpm db:import:d1` để mô phỏng trên SQLite tạm và kiểm tra chạy lặp. Muốn ghi production phải triển khai migration 0004, xác nhận chủ sở hữu, quyền chuyển dữ liệu và đúng mã snapshot theo hướng dẫn. CI không nhập dữ liệu cá nhân.
+
 ## Milestone 3 · Đăng nhập và triển khai
 
 Xem [hướng dẫn Cloudflare, Google và GitHub Environments](docs/cloud-setup.md) để tạo staging, cấu hình Google OAuth và xét duyệt production. Cloud yêu cầu tài khoản Google trong danh sách mời. Mỗi tài khoản chỉ đọc snapshot được gán. Staging có dữ liệu giả riêng. Production ban đầu trống. M3 không yêu cầu R2. Tệp CV vẫn ở máy cá nhân. Demo chạy trong trình duyệt.

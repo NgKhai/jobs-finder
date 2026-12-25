@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 
-// A newly published workers.dev route can briefly return 404 at the edge.
+// A different edge can still return 404 after health succeeds. Keep Worker JSON errors.
 export async function probe(origin, path, pause = (ms) => delay(ms)) {
   for (const wait of [1000, 2000, 4000, 8000, 15000, 0]) {
     const res = await fetch(origin + path, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
-    if (path !== '/api/v1/health' || res.status !== 404 || !wait) return res;
+    if (res.status !== 404 || !wait || res.headers.get('content-type')?.includes('application/json'))
+      return res;
     await res.body?.cancel();
     await pause(wait);
   }

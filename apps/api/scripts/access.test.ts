@@ -9,7 +9,19 @@ import { probe, smoke } from './smoke.mjs';
 import { readSnapshot } from './snapshot.ts';
 
 const origin = 'https://jobs.example.org';
-it('retries only a transient health 404 and stops after 30 seconds of backoff', async () => {
+it('retries transient edge 404s even after health succeeds', async () => {
+  const pause = vi.fn(async () => undefined);
+  const network = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ ok: true }))
+    .mockResolvedValueOnce(new Response('Not Found', { status: 404 }))
+    .mockResolvedValueOnce(Response.json({}, { status: 401 }));
+  vi.stubGlobal('fetch', network);
+  expect((await probe(origin, '/api/v1/health', pause)).status).toBe(200);
+  expect((await probe(origin, '/api/v1/me', pause)).status).toBe(401);
+  expect(pause).toHaveBeenCalledOnce();
+});
+it('preserves application errors and stops after 30 seconds of backoff', async () => {
   const pause = vi.fn(async () => undefined);
   const network = vi.fn(async () => new Response(null, { status: 404 }));
   vi.stubGlobal('fetch', network);
@@ -19,6 +31,7 @@ it('retries only a transient health 404 and stops after 30 seconds of backoff', 
   expect((await probe(origin, '/api/v1/health', pause)).status).toBe(200);
   expect(pause).toHaveBeenCalledOnce();
   pause.mockClear();
+  network.mockResolvedValueOnce(Response.json({}, { status: 404 }));
   expect((await probe(origin, '/api/v1/jobs', pause)).status).toBe(404);
   network.mockResolvedValueOnce(new Response(null, { status: 503 }));
   expect((await probe(origin, '/api/v1/health', pause)).status).toBe(503);

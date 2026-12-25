@@ -2,6 +2,8 @@
 
 [Trang chủ](../README.md) · [Dữ liệu đầu vào](migration.md) · [Lộ trình](roadmap.md)
 
+Từ M3, [đăng nhập cloud](cloud-setup.md) tách riêng với dev. Demo hiển thị 5 tin mẫu đóng gói sẵn ở frontend. Các lệnh nhập bên dưới chỉ dành cho localhost.
+
 ## Dùng thử
 
 Chạy `pnpm dev` từ thư mục gốc. Mở [Discover](http://localhost:5173/app/discover). Nhãn **Sample data** chỉ bộ dữ liệu giả có 27 vị trí, hai nguồn cho cùng một bài và một bài tuyển hai vị trí. Khi đã nhập báo cáo riêng, **Local data** xác nhận API đang đọc bản nhập gần nhất được kích hoạt. Đường dẫn [Demo](http://localhost:5173/demo) vẫn chỉ đọc 5 tin mẫu từ bảng riêng. Không chia sẻ cổng dev qua mạng hay tunnel. Mốc 3 sẽ bổ sung đăng nhập và phân quyền.

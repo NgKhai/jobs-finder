@@ -6,6 +6,7 @@ dist/
 .envrc
 .pnpm-store/
 *.local
+wrangler.*.local.json
 coverage/
 *.db
 *.db-*

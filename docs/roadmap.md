@@ -3,7 +3,7 @@
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 Xây theo từng luồng sử dụng hoàn chỉnh. Mỗi mốc có PR, dữ liệu kiểm thử và cách quay lui. Tên nhánh dưới đây là gợi ý. Phần đã có tại mốc ban đầu là worker Windows đọc Facebook và phân tích qua Codex CLI.
 
-Đã triển khai [Foundation](foundation.md) và [Discover local](discover.md). Mốc tiếp theo là phân quyền và triển khai lần đầu.
+Đã triển khai [Foundation](foundation.md) và [Discover local](discover.md). M3 đã có mã đăng nhập, phân quyền và workflow. Cần [cấu hình và kiểm chứng staging, production](cloud-setup.md) trước khi đóng mốc.
 
 ## V1.0 · Tìm việc và theo dõi cơ bản
 

@@ -17,6 +17,7 @@ import { listResult, detailResult, type Listing } from '@jobs/contracts';
 
 async function read(path: string, signal: AbortSignal): Promise<unknown> {
   const res = await fetch(jobsPath + path, { signal });
+  if (res.status === 401) window.location.replace('/login');
   if (!res.ok) throw Error(String(res.status));
   return res.json();
 }
@@ -127,7 +128,7 @@ function Details({
     </>
   );
 }
-export function DiscoverJobs({ preferences }: { preferences: ReactNode }) {
+export function DiscoverJobs({ preferences, account }: { preferences: ReactNode; account: string }) {
   const { t } = useTranslation();
   const [filters, setFilters] = useState({ q: '', view: 'recommended', sort: 'priority' });
   const [pages, setPages] = useState<string[]>([]);
@@ -142,7 +143,7 @@ export function DiscoverJobs({ preferences }: { preferences: ReactNode }) {
   if (cursor) query.set('cursor', cursor);
   const path = '?' + query.toString();
   const list = useQuery({
-    queryKey: ['jobs', path],
+    queryKey: ['jobs', account, path],
     queryFn: async ({ signal }) => listResult.parse(await read(path, signal)),
   });
   const data = list.data;
@@ -317,7 +318,7 @@ export function DiscoverJobs({ preferences }: { preferences: ReactNode }) {
                 <ArrowLeft size={16} />
                 {t('back')}
               </button>
-              <Details id={id} snapshot={data.snapshot} select={select} />
+              <Details id={id} snapshot={account + ':' + data.snapshot} select={select} />
             </article>
           </div>
         )}

@@ -19,8 +19,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import './i18n';
 import { Button } from '@jobs/ui';
-import { healthPath, demoPath } from '@jobs/shared';
-import { healthSchema, jobsSchema } from '@jobs/contracts';
+import { sampleJobs } from './demo';
+import { sessionSchema } from '@jobs/contracts';
 import './style.css';
 import { DiscoverJobs } from './DiscoverJobs';
 
@@ -84,14 +84,7 @@ const logos: Record<string, typeof Orbit> = {
 function Discover() {
   const { t } = useTranslation();
   const savedView = useLocation().pathname === '/demo/saved';
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => healthSchema.parse(await get(healthPath)),
-  });
-  const jobs = useQuery({
-    queryKey: ['demo'],
-    queryFn: async () => jobsSchema.parse(await get(demoPath)),
-  });
+
   const [search, setSearch] = useState('');
   const [selected, select] = useState('');
   const [saved, setSaved] = useState<string[]>(() =>
@@ -102,7 +95,7 @@ function Discover() {
     localStorage.setItem('demo.saved', JSON.stringify(next));
     setSaved(next);
   }
-  const items = (jobs.data?.items ?? []).filter(
+  const items = sampleJobs.filter(
     (j) =>
       (!savedView || saved.includes(j.id)) &&
       [j.company, j.title, j.location, ...j.skills]
@@ -130,10 +123,8 @@ function Discover() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">{t('discover')}</h1>
           <span className="flex items-center gap-2 text-xs text-subtle">
-            <span
-              className={'size-2 rounded-full ' + (health.isSuccess ? 'bg-emerald-500' : 'bg-amber-500')}
-            />
-            {t(health.isSuccess ? 'ready' : health.isError ? 'offline' : 'loading')}
+            <span className="size-2 rounded-full bg-amber-500" />
+            {t('fixture')}
           </span>
         </div>
         <p className="mt-2 text-sm text-subtle">{t('intro')}</p>
@@ -169,14 +160,8 @@ function Discover() {
             )}
           </div>
         </div>
-        {jobs.isError ? (
-          <div role="alert">
-            {t('error')} <Button onClick={() => void client.invalidateQueries()}>{t('retry')}</Button>
-          </div>
-        ) : !job ? (
-          <div className="rounded-xl border border-line p-12 text-center">
-            {t(jobs.isPending ? 'loading' : 'empty')}
-          </div>
+        {!job ? (
+          <div className="rounded-xl border border-line p-12 text-center">{t('empty')}</div>
         ) : (
           <div className="grid overflow-hidden rounded-xl border border-line md:grid-cols-[38%_1fr]">
             <div className="order-2 divide-y divide-line border-line md:order-1 md:border-r">
@@ -251,12 +236,110 @@ function Discover() {
     </>
   );
 }
+function Login() {
+  const { t } = useTranslation();
+  const denied = new URLSearchParams(useLocation().search).has('error');
+  return (
+    <main className="grid min-h-dvh place-items-center bg-muted p-4">
+      <section className="w-full max-w-md rounded-2xl border border-line bg-surface p-7 shadow-sm sm:p-10">
+        <div className="mb-10 flex items-center justify-between">
+          <Layers size={28} />
+          <Preferences />
+        </div>
+        <h1 className="text-3xl font-semibold tracking-tight">Jobs Finder</h1>
+        <p className="my-4 text-sm text-subtle">{t('invite')}</p>
+        {denied && (
+          <p role="alert" className="mb-4 rounded-lg bg-amber-500/15 p-3 text-sm">
+            {t('denied')}
+          </p>
+        )}
+        <a
+          href="/api/v1/auth/google"
+          className="block rounded-lg bg-ink p-3 text-center text-sm font-semibold text-surface"
+        >
+          {t('google')}
+        </a>
+        <a href="/demo" className="mt-5 block text-center text-sm underline">
+          {t('tryDemo')}
+        </a>
+      </section>
+    </main>
+  );
+}
+function Dashboard() {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const session = useQuery({
+    queryKey: ['session'],
+    queryFn: async () => sessionSchema.parse(await get('/api/v1/me')),
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+  });
+  useEffect(() => {
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) window.location.reload();
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+  async function logout() {
+    try {
+      const res = await fetch('/api/v1/auth/logout', {
+        method: 'POST',
+        headers: { 'X-Jobs-CSRF': 'logout' },
+      });
+      if (!res.ok) throw Error();
+      client.clear();
+      window.location.replace('/login');
+    } catch {
+      setFailed(true);
+    }
+  }
+  if (session.isError && session.error.message === '401') return <Navigate replace to="/login" />;
+  if (session.isError)
+    return (
+      <div role="alert" className="p-6">
+        {t('offline')} <Button onClick={() => void session.refetch()}>{t('retry')}</Button>
+      </div>
+    );
+  if (!session.data) return <p className="p-6">{t('loading')}…</p>;
+  const user = session.data.mode === 'cloud' ? session.data.user : null;
+  return (
+    <>
+      {failed && (
+        <p className="p-2 text-center" role="alert">
+          {t('logoutError')}
+        </p>
+      )}
+      <DiscoverJobs
+        key={user?.id ?? 'local'}
+        account={user?.id ?? 'local'}
+        preferences={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Preferences />
+            {user && (
+              <button
+                title={user.email}
+                className="rounded-lg border border-line px-2 py-1 text-xs"
+                onClick={() => void logout()}
+              >
+                {t('logout')}
+              </button>
+            )}
+          </div>
+        }
+      />
+    </>
+  );
+}
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <BrowserRouter>
       <Routes>
         <Route path="/demo/*" element={<Discover />} />
-        <Route path="/app/discover" element={<DiscoverJobs preferences={<Preferences />} />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/app/discover" element={<Dashboard />} />
         <Route path="*" element={<Navigate to="/app/discover" replace />} />
       </Routes>
     </BrowserRouter>

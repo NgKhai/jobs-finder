@@ -7,8 +7,11 @@ import { healthSchema, querySchema, jobsSchema, errorSchema } from '@jobs/contra
 import { healthPath, demoPath, jobsPath } from '@jobs/shared';
 import discover from './discover';
 
-const app = new Hono<{ Bindings: { DB: D1Database }; Variables: { requestId: string } }>();
+import { auth, identity, me, type Env } from './access';
+const app = new Hono<Env>();
 app.use('*', requestId());
+app.route('/api/v1/auth', auth);
+app.get('/api/v1/me', me);
 app.route(jobsPath, discover);
 function failure(requestId: string, code: string, message: string) {
   return errorSchema.parse({ error: { requestId, code, message } });
@@ -28,6 +31,7 @@ app.get(healthPath, async (c) => {
   return c.json(healthSchema.parse({ status: 'ok', database: 'connected' }));
 });
 app.get(demoPath, async (c) => {
+  if (c.env?.STAGE) return c.notFound();
   const query = querySchema.safeParse(c.req.query());
   if (!query.success)
     return c.json(failure(c.var.requestId, 'INVALID_QUERY', 'Expected limit between 1 and 20'), 400);
@@ -38,5 +42,28 @@ app.get(demoPath, async (c) => {
     .orderBy(desc(demoJobs.score), demoJobs.id)
     .limit(query.data.limit);
   return c.json(jobsSchema.parse({ items }));
+});
+app.get('*', async (c) => {
+  const { path } = c.req;
+  if (path === '/api' || path.startsWith('/api/') || !c.env?.ASSETS) return c.notFound();
+  const url = new URL(c.req.url);
+  if (url.origin !== c.env.APP_ORIGIN) return c.notFound();
+  if (path === '/' || path === '/app' || path.startsWith('/app/')) {
+    c.header('Cache-Control', 'private, no-store');
+    if (!(await identity(c))) return c.redirect('/login');
+  }
+  if (path.startsWith('/assets/')) return c.env.ASSETS.fetch(c.req.raw);
+  url.pathname = '/index.html';
+  url.search = '';
+  const html = await c.env.ASSETS.fetch(new Request(url));
+  const headers = new Headers(html.headers);
+  headers.set('Cache-Control', 'no-store');
+  headers.set(
+    'Content-Security-Policy',
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  );
+  headers.set('Referrer-Policy', 'no-referrer');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  return new Response(html.body, { status: html.status, headers });
 });
 export default app;

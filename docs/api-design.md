@@ -5,6 +5,10 @@
 
 REST cùng origin, tiền tố `/api/v1`. JSON UTF-8, thời gian UTC, ID dạng chuỗi. Tạo Zod schema và type tại `packages/contracts`. Trong các bảng, đường dẫn bỏ tiền tố. Browser dùng session, agent dùng credential gắn với thiết bị. Server tự suy ra chủ sở hữu từ danh tính đã xác thực.
 
+## Các route M3
+
+Trên cloud, `GET /api/v1/auth/google` bắt đầu đăng nhập. Callback Google trả trình duyệt về Discover hoặc `/login?error=denied`. `GET /api/v1/me` trả `mode` và trên cloud có `user.id`, `user.email`. Chưa đăng nhập nhận 401. `POST /api/v1/auth/logout` yêu cầu đúng Origin, cookie và header `X-Jobs-CSRF: logout`. Thành công trả 204. Không nhận user ID từ query. Xem [runbook](cloud-setup.md).
+
 ## API cho dashboard
 
 | Method và đường dẫn | Kết quả hoặc tác dụng |

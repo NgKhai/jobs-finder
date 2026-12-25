@@ -3,6 +3,10 @@
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 Xem [D1 local](../packages/database/migrations/0002_discover.sql), [SQLite](../packages/local-database/migrations/0002_snapshot.sql) và [Discover M2](discover.md) cho cấu trúc hiện hành. Phần sau mô tả thiết kế đích.
 
+## Phạm vi M3
+
+[Migration 0003](../packages/database/migrations/0003_access.sql) thêm invitations, users, sessions, oauth_flows và user_snapshots. Một snapshot chỉ gắn với một user và mỗi user có tối đa một snapshot active. Các bảng jobs, posts và job_matches kế thừa quyền qua khóa snapshot. Production không dùng discover_heads của M2. Xem [quy trình vận hành](cloud-setup.md).
+
 ## Quy ước
 
 Đây là schema logic đề xuất. Dùng ID dạng TEXT tạo được ở cả hai phía, ưu tiên UUID. Lưu thời gian UTC, chuẩn hóa RFC 3339 khi truyền qua API. Khóa nguồn Facebook luôn dùng chuỗi. Kiểu boolean ánh xạ 0/1, enum có CHECK, JSON có schema Zod. Mỗi bản ghi có ID và thời điểm tạo, bản ghi mutable thêm `updated_at` và `revision`. Thiếu bằng chứng để NULL. Không biến thiếu lương hoặc kinh nghiệm thành 0.

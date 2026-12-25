@@ -1,6 +1,8 @@
 # Bảo mật và quyền riêng tư
 
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
+[Đăng nhập M3](cloud-setup.md) dùng Google OpenID Connect, PKCE, cookie host-only và session D1. Xem [migration quyền truy cập](../packages/database/migrations/0003_access.sql) và [kiểm thử ranh giới tài khoản](../apps/api/scripts/access.test.ts). Agent và pairing thuộc các mốc sau.
+
 ## Danh tính và phân quyền
 
 - Google OAuth với danh sách mời. Dùng luồng đăng nhập có xác thực danh tính, kiểm tra state, nonce, issuer, audience, thời hạn và email đã xác minh. Ràng buộc tài khoản bằng Google sub sau lần chấp nhận đầu. Từ chối email ngoài danh sách. Khi thu hồi quyền, hủy cả session và credential liên quan.

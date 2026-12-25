@@ -148,7 +148,8 @@ auth.get('/google/callback', async (c) => {
   try {
     const res = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
-      redirect: 'error',
+      // Workers supports manual redirects on our compatibility date. res.ok rejects 3xx.
+      redirect: 'manual',
       signal: AbortSignal.timeout(10000),
       body: new URLSearchParams({
         code,

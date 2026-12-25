@@ -5,10 +5,27 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import app from '../src/index.ts';
 import { digest } from '../src/access.ts';
 import { publish } from './store.ts';
-import { smoke } from './smoke.mjs';
+import { probe, smoke } from './smoke.mjs';
 import { readSnapshot } from './snapshot.ts';
 
 const origin = 'https://jobs.example.org';
+it('retries only a transient health 404 and stops after 30 seconds of backoff', async () => {
+  const pause = vi.fn(async () => undefined);
+  const network = vi.fn(async () => new Response(null, { status: 404 }));
+  vi.stubGlobal('fetch', network);
+  network
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response('ok'));
+  expect((await probe(origin, '/api/v1/health', pause)).status).toBe(200);
+  expect(pause).toHaveBeenCalledOnce();
+  pause.mockClear();
+  expect((await probe(origin, '/api/v1/jobs', pause)).status).toBe(404);
+  network.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  expect((await probe(origin, '/api/v1/health', pause)).status).toBe(503);
+  expect(pause).not.toHaveBeenCalled();
+  expect((await probe(origin, '/api/v1/health', pause)).status).toBe(404);
+  expect(pause.mock.calls).toEqual([[1000], [2000], [4000], [8000], [15000]]);
+});
 const owner = 'owner@example.org';
 const callback = '/api/v1/auth/google/callback';
 const pair = await generateKeyPair('RS256');
@@ -101,6 +118,10 @@ it('binds the callback to a browser, checks Google claims and revokes sessions',
   ])
     expect((await login(bad)).headers.get('location')).toContain('denied');
   const success = await login();
+  expect(network).toHaveBeenCalledWith(
+    'https://oauth2.googleapis.com/token',
+    expect.objectContaining({ method: 'POST', redirect: 'manual' }),
+  );
   expect(success.headers.get('location')).toBe('/app/discover');
   const value = success.headers.getSetCookie().find((c) => c.startsWith('__Host-jobs='))!;
   expect(value).toMatch(/HttpOnly/);

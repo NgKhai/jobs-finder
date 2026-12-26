@@ -21,6 +21,7 @@
     "test:e2e": "playwright test",
     "db:migrate": "pnpm --filter @jobs/api migrate && pnpm --filter @jobs/local-database migrate",
     "db:seed": "pnpm --filter @jobs/api seed && pnpm --filter @jobs/local-database seed && node apps/api/scripts/import-data.ts --fixture",
+    "db:import:d1": "node apps/api/scripts/import-d1.ts",
     "db:import": "node apps/api/scripts/import-data.ts",
     "worker:scan": "node apps/worker/worker.js scan",
     "worker:analyze": "node apps/worker/worker.js analyze",

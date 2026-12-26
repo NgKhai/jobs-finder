@@ -54,4 +54,6 @@ test('mobile list first and Vietnamese details', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.getByText('Trở lại danh sách').click();
   await expect(page.getByRole('searchbox')).toBeVisible();
+  await page.getByLabel('Ngôn ngữ').selectOption('en');
+  await expect(page.getByLabel('Language')).toBeVisible();
 });

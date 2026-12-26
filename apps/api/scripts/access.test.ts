@@ -1,3 +1,4 @@
+import { transfer, type Query } from './d1-transfer.ts';
 import { expect, it, vi, afterEach } from 'vitest';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -56,14 +57,18 @@ function database() {
         const row = stmt.get(...args);
         return column ? row?.[column] : row;
       },
-      all: async () => ({ results: stmt.all(...args) }),
+      all: async () =>
+        stmt.columns().length
+          ? { results: stmt.all(...args) }
+          : { results: [], meta: stmt.run(...args) },
       run: () => ({ meta: stmt.run(...args) }),
     };
   }
 
   const DB = {
     prepare,
-    batch: (statements: { run: () => unknown }[]) => statements.map((s) => s.run()),
+    batch: (statements: { all: () => Promise<unknown> }[]) =>
+      Promise.all(statements.map((s) => s.all())),
   } as unknown as D1Database;
   const env = {
     DB,
@@ -207,5 +212,122 @@ it('isolates production users, staging, and expired cookies', async () => {
   expect((await request(detail, cookie)).status).toBe(404);
   db.exec('UPDATE sessions SET expires_at=1');
   expect((await request(path, cookie)).status).toBe(401);
+  db.close();
+});
+it('keeps writes scoped to a role and actor, rejects tampering and stale changes', async () => {
+  const { db, env } = database();
+  const s = readSnapshot('fixture');
+  await publish(env.DB, s);
+  env.STAGE = 'staging';
+  Object.assign(env, { INVITED_EMAILS: '["two@example.org"]' });
+  for (const [user, email] of [
+    ['one', owner],
+    ['two', 'two@example.org'],
+  ] as const) {
+    db.prepare('INSERT INTO invitations VALUES(?,1,NULL)').run(email);
+    db.prepare('INSERT INTO users VALUES(?,?,?,1)').run(user, user, email);
+    db.prepare('INSERT INTO sessions VALUES(?,?,4102444800)').run(await digest(user), user);
+  }
+  const request = (path: string, body?: unknown, user = 'one', method = 'PATCH', site = origin) =>
+    app.request(
+      origin + '/api/v1/' + path,
+      {
+        headers: {
+          Cookie: '__Host-jobs=' + user,
+          Origin: site,
+          'X-Jobs-CSRF': 'workspace',
+          'Content-Type': 'application/json',
+        },
+        ...(body ? { method, body: JSON.stringify(body) } : {}),
+      },
+      env,
+    );
+  const id = s.contents[0]!.jobs[0]!.id,
+    job = 'jobs/' + id;
+  const patch = { revision: 0, saved: true, notes: 'private', read: true };
+  expect((await request(job + '/state', patch, 'one', 'PATCH', 'https://example.net')).status).toBe(403);
+  expect((await request(job + '/state', patch, 'guest')).status).toBe(401);
+  expect((await request(job + '/state', { ...patch, user_id: 'two' })).status).toBe(400);
+  expect((await request('jobs/' + 'f'.repeat(64) + '/state', patch)).status).toBe(404);
+  expect((await request(job + '/state', patch)).status).toBe(200);
+  expect((await request(job + '/state', patch)).status).toBe(409);
+  expect(await (await request(job)).json()).toMatchObject({ saved: true, notes: 'private', read: true });
+  expect(await (await request(job, undefined, 'two')).json()).toMatchObject({ saved: false, notes: '' });
+  expect(await (await request('jobs/' + s.contents[0]!.jobs[1]!.id)).json()).toMatchObject({
+    saved: false,
+    notes: '',
+  });
+  expect(await (await request('jobs?view=saved&read=read')).json()).toMatchObject({ total: 1 });
+  expect(await (await request('jobs?view=all&skill=flutter&mode=remote')).json()).toMatchObject({
+    total: 5,
+  });
+  expect(await (await request('jobs?view=all&location=unknown')).json()).toMatchObject({ total: 1 });
+  expect(await (await request('overview')).json()).toMatchObject({
+    roles: 27,
+    posts: 27,
+    saved: 1,
+    missing: 1,
+  });
+  expect(
+    (await request(job + '/feedback', { reason: 'level', comment: 'test' }, 'one', 'POST')).status,
+  ).toBe(201);
+  expect((await request(job + '/revisions', { body: 'extra', revision: 0 }, 'one', 'POST')).status).toBe(
+    201,
+  );
+  expect(await (await request(job)).json()).toMatchObject({
+    supplement: 'extra',
+    body: s.contents[0]!.entry.text,
+  });
+  expect(await (await request(job, undefined, 'two')).json()).toMatchObject({ supplement: null });
+  const jd = { body: 'test role', notes: '', url: null };
+  for (const status of [201, 200])
+    expect((await request('jobs/import', jd, 'one', 'POST')).status).toBe(status);
+  expect(await (await request('imports', undefined, 'two')).json()).toEqual([]);
+  for (const path of ['preferences', 'settings']) {
+    const value = await (await request(path)).json();
+    const method = path === 'preferences' ? 'PUT' : 'PATCH';
+    expect((await request(path, value, 'one', method)).status).toBe(200);
+    expect((await request(path, value, 'one', method)).status).toBe(409);
+    expect(await (await request(path)).json()).toMatchObject({ revision: 1 });
+  }
+  expect((await request(job + '/state', { revision: 1, hidden: true })).status).toBe(200);
+  expect(await (await request('jobs?view=hidden')).json()).toMatchObject({ total: 1 });
+  expect(await (await request('jobs?view=all&minSalary=15')).json()).toMatchObject({ total: 0 });
+  const prefs = (await (await request('preferences')).json()) as { order: string[] };
+  expect(
+    (await request('preferences', { ...prefs, order: prefs.order.reverse() }, 'one', 'PUT')).status,
+  ).toBe(200);
+  expect(await (await request('jobs?limit=1')).json()).toMatchObject({ total: 24 });
+  env.STAGE = 'production';
+  expect((await request(job + '/state', { revision: 1, saved: false })).status).toBe(404);
+  db.close();
+});
+it('resumes a partial D1 import and never activates data for another account', async () => {
+  const { db } = database();
+  const s = readSnapshot('fixture');
+  const query: Query = async (sql, ...values) => db.prepare(sql).all(...values);
+  db.prepare('INSERT INTO invitations VALUES(?,1,NULL)').run(owner);
+  db.prepare("INSERT INTO users VALUES('one','sub',?,1)").run(owner);
+  await expect(transfer(query, s, owner, 'other')).rejects.toThrow('OWNER_MISMATCH');
+  await expect(
+    transfer(
+      async (sql, ...values) => {
+        if (sql.includes('INSERT INTO jobs ')) throw Error('STOP');
+        return query(sql, ...values);
+      },
+      s,
+      owner,
+      'one',
+    ),
+  ).rejects.toThrow('STOP');
+  expect(await query('SELECT * FROM user_snapshots')).toHaveLength(0);
+  expect(await transfer(query, s, owner, 'one')).toMatchObject({
+    counts: { jobs: 27 },
+    alreadyActive: false,
+  });
+  expect(await transfer(query, s, owner, 'one')).toMatchObject({ alreadyActive: true });
+  await expect(transfer(query, { ...s, id: 'x' }, owner, 'one')).rejects.toThrow('ALREADY_HAS_DATA');
+  db.exec('UPDATE invitations SET revoked_at=2');
+  await expect(transfer(query, s, owner, 'one')).rejects.toThrow('OWNER_MISMATCH');
   db.close();
 });

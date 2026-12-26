@@ -2,68 +2,17 @@ import { Hono } from 'hono';
 import { discoverQuery, listResult, jobId, detailResult } from '@jobs/contracts';
 import { searchKey } from '@jobs/shared';
 
-import { identity, local, failure, type Env, type Head } from './access';
+import { type Env } from './access';
 const routes = new Hono<Env>();
-const columns = `j.id,j.title,j.location,j.experience,j.skills,j.first_seen_at AS firstSeenAt,
+const columns = `coalesce(s.saved,0) saved,coalesce(s.hidden,0) hidden,coalesce(s.is_read,0) AS read,coalesce(s.revision,0) revision,j.id,j.title,j.location,j.experience,j.skills,j.first_seen_at AS firstSeenAt,
  j.needs_info AS needsInfo,m.fit,m.priority,m.score,
  (SELECT count(*) FROM job_sources js JOIN posts p ON p.content_hash=js.content_hash AND p.snapshot=js.snapshot
  WHERE js.snapshot=j.snapshot AND js.job_id=j.id) AS sourceCount`;
-const tables = 'jobs j JOIN job_matches m ON j.snapshot=m.snapshot AND j.id=m.job_id';
+const tables =
+  'jobs j JOIN job_matches m ON j.snapshot=m.snapshot AND j.id=m.job_id LEFT JOIN job_states s ON s.user_id=?1 AND s.job_id=j.id';
 function error(requestId: string, code: string, message: string) {
   return { error: { code, message, requestId } };
 }
-
-routes.use('*', async (c, next) => {
-  c.header('Cache-Control', 'private, no-store');
-  if (!local(c)) {
-    if (!c.env?.STAGE) return c.notFound();
-    const user = await identity(c);
-    if (!user) return failure(c, 401, 'UNAUTHENTICATED');
-    const head =
-      c.env.STAGE === 'staging'
-        ? await c.env.DB.prepare(
-            "SELECT scope,snapshot FROM discover_heads WHERE scope='fixture'",
-          ).first<Head>()
-        : await c.env.DB.prepare(
-            "SELECT 'private' AS scope,snapshot FROM user_snapshots WHERE active=1 AND user_id=?",
-          )
-            .bind(user.id)
-            .first<Head>();
-    if (!head) {
-      if (c.env.STAGE === 'staging') return failure(c, 503, 'NO_FIXTURE');
-      if (c.req.path !== '/api/v1/jobs') return c.notFound();
-      if (!discoverQuery.safeParse(c.req.query()).success)
-        return c.json(error(c.var.requestId, 'INVALID_QUERY', 'Invalid filters'), 400);
-      return c.json(
-        listResult.parse({
-          dataset: 'private',
-          snapshot: '0'.repeat(64),
-          items: [],
-          nextCursor: null,
-          total: 0,
-        }),
-      );
-    }
-    c.set('head', head);
-    return next();
-  }
-  const mode = c.env?.DISCOVER;
-  const origin = c.req.header('Origin');
-  if (origin && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):(5173|8787)$/.test(origin))
-    return c.notFound();
-  const host = new URL(c.req.url).hostname;
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(host) || (mode !== 'local' && mode !== 'fixture'))
-    return c.notFound();
-  c.header('Cache-Control', 'private, no-store');
-  const head = await c.env.DB.prepare(
-    "SELECT scope,snapshot FROM discover_heads WHERE scope=? OR scope='fixture' ORDER BY scope DESC LIMIT 1",
-  )
-    .bind(mode)
-    .first<Head>();
-  if (!head) return c.json(error(c.var.requestId, 'NO_DATA', 'Run db:seed first'), 503);
-  c.set('head', head);
-  return next();
-});
 
 routes.get('/', async (c) => {
   const result = discoverQuery.safeParse(c.req.query());
@@ -72,7 +21,79 @@ routes.get('/', async (c) => {
   const { scope, snapshot } = c.var.head;
   const { q, view, fit, priority, sort, limit, cursor } = result.data;
   const conditions = ['j.snapshot=?'];
-  const values = [snapshot];
+  const values = [c.var.actor, snapshot];
+  const f = result.data;
+  if (view === 'hidden') conditions.push('s.hidden=1');
+  else if (view === 'saved') conditions.push('s.saved=1');
+  else conditions.push('coalesce(s.hidden,0)=0');
+  if (f.read) conditions.push('coalesce(s.is_read,0)=' + Number(f.read === 'read'));
+  if (f.saved) conditions.push('coalesce(s.saved,0)=' + Number(f.saved === 'yes'));
+  if (f.completeness) conditions.push('j.needs_info=' + Number(f.completeness === 'needs-info'));
+  if (f.minScore !== undefined) {
+    conditions.push('m.score>=CAST(? AS INTEGER)');
+    values.push(String(f.minScore));
+  }
+  if (f.since) {
+    conditions.push('j.first_seen_at>=?');
+    values.push(f.since);
+  }
+  for (const [val, col] of [
+    [f.location, 'j.location'],
+    [f.skill, 'j.skills'],
+    [f.experience, 'j.experience'],
+  ] as const) {
+    if (!val) continue;
+    if (val === 'unknown') conditions.push(col + ' IS NULL');
+    else {
+      conditions.push('instr(lower(' + col + '),lower(?))>0');
+      values.push(val);
+    }
+  }
+  if (f.source) {
+    conditions.push(
+      'EXISTS(SELECT 1 FROM job_sources js JOIN posts p ON p.snapshot=js.snapshot AND p.content_hash=js.content_hash WHERE js.snapshot=j.snapshot AND js.job_id=j.id AND instr(lower(p.source),lower(?))>0)',
+    );
+    values.push(f.source);
+  }
+  const modes = {
+    remote: "j.search_text LIKE '%remote%'",
+    hybrid: "j.search_text LIKE '%hybrid%'",
+    onsite:
+      "(j.search_text LIKE '%onsite%' OR j.search_text LIKE '%on-site%' OR j.search_text LIKE '%on site%')",
+  };
+  const levels = {
+    intern: "j.title LIKE '%intern%'",
+    fresher: "j.title LIKE '%fresher%'",
+    junior: "j.title LIKE '%junior%'",
+    middle: "(j.title LIKE '%middle%' OR j.title LIKE '%mid-level%')",
+    senior: "j.title LIKE '%senior%'",
+  };
+  if (f.level)
+    conditions.push(
+      f.level === 'unknown' ? 'NOT (' + Object.values(levels).join(' OR ') + ')' : levels[f.level],
+    );
+  if (f.mode)
+    conditions.push(
+      f.mode === 'unknown' ? 'NOT (' + Object.values(modes).join(' OR ') + ')' : modes[f.mode],
+    );
+  if (f.minSalary !== undefined) {
+    // Import reports have no structured salary. Only consider explicit VND amounts in the original post.
+    const candidates = await c.env.DB.prepare('SELECT hash,body FROM post_contents WHERE snapshot=?')
+      .bind(snapshot)
+      .all<{ hash: string; body: string }>();
+    const hashes = candidates.results
+      .filter((row) => salaryCeiling(row.body) >= (f.minSalary ?? 0))
+      .map((row) => row.hash);
+    conditions.push(
+      'EXISTS (SELECT 1 FROM job_sources js WHERE js.snapshot=j.snapshot AND js.job_id=j.id AND js.content_hash IN (SELECT value FROM json_each(?)))',
+    );
+    values.push(JSON.stringify(hashes));
+  }
+  if (f.salary)
+    conditions.push(
+      (f.salary === 'unknown' ? 'NOT ' : '') +
+        "(j.search_text LIKE '%trieu%' OR j.search_text GLOB '*[0-9]tr*' OR j.search_text LIKE '%million%' OR j.search_text LIKE '%usd%' OR j.search_text LIKE '%vnd%' OR j.search_text LIKE '%$%')",
+    );
   if (view === 'recommended') conditions.push("m.fit IN ('strong','review') AND j.needs_info=0");
   if (view === 'needs-info') conditions.push('j.needs_info=1');
   if (q) {
@@ -88,7 +109,7 @@ routes.get('/', async (c) => {
     values.push(priority);
   }
   const order = {
-    priority: 'm.rank,m.score DESC,j.id',
+    priority: `(m.fit='low'),coalesce((SELECT key FROM json_each((SELECT payload FROM preferences WHERE user_id=?1 ORDER BY revision DESC LIMIT 1),'$.order') WHERE value=m.priority),m.rank),m.score DESC,j.id`,
     score: 'm.score DESC,j.id',
     newest: 'j.first_seen_at DESC,j.id',
   }[sort];
@@ -113,9 +134,13 @@ routes.get('/', async (c) => {
     .all();
   if (after && !rows.results.length)
     return c.json(error(c.var.requestId, 'INVALID_CURSOR', 'Refresh job list'), 400);
-  const items = rows.results
-    .slice(0, limit)
-    .map((row) => ({ ...row, needsInfo: Boolean(row.needsInfo) }));
+  const items = rows.results.slice(0, limit).map((row) => ({
+    ...row,
+    read: !!row.read,
+    saved: !!row.saved,
+    hidden: !!row.hidden,
+    needsInfo: Boolean(row.needsInfo),
+  }));
   return c.json(
     listResult.parse({
       dataset: scope,
@@ -134,12 +159,14 @@ routes.get('/:id', async (c) => {
   const db = c.env.DB;
   const row = await db
     .prepare(
-      `SELECT ${columns},m.reason,pc.body,pc.hash FROM ${tables}
+      `SELECT ${columns},m.reason,pc.body,pc.hash,coalesce(s.notes,'') notes,
+ (SELECT body FROM job_revisions WHERE user_id=?1 AND job_id=j.id ORDER BY revision DESC LIMIT 1) supplement,
+ (SELECT coalesce(max(revision),0) FROM job_revisions WHERE user_id=?1 AND job_id=j.id) jdRevision FROM ${tables}
  JOIN job_sources js ON js.snapshot=j.snapshot AND js.job_id=j.id
  JOIN post_contents pc ON pc.snapshot=js.snapshot AND pc.hash=js.content_hash
  WHERE j.snapshot=? AND j.id=?`,
     )
-    .bind(snapshot, id)
+    .bind(c.var.actor, snapshot, id)
     .first();
   if (!row) return c.notFound();
   const sources = await db
@@ -154,15 +181,26 @@ routes.get('/:id', async (c) => {
  JOIN job_sources js ON js.snapshot=j.snapshot AND js.job_id=j.id
  WHERE j.snapshot=? AND js.content_hash=? AND j.id<>? ORDER BY m.rank,m.score DESC,j.id`,
     )
-    .bind(snapshot, row.hash, id)
+    .bind(c.var.actor, snapshot, row.hash, id)
     .all();
   return c.json(
     detailResult.parse({
       ...row,
+      read: !!row.read,
+      saved: !!row.saved,
+      hidden: !!row.hidden,
       needsInfo: Boolean(row.needsInfo),
       sources: sources.results,
       related: related.results,
     }),
   );
 });
+export function salaryCeiling(body: string) {
+  const amounts = [
+    ...searchKey(body).matchAll(
+      /\b(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:trieu|tr|million)\b|\b(\d{1,3})[., ]?000[., ]?000\s*(?:vnd|d)\b/g,
+    ),
+  ];
+  return Math.max(-1, ...amounts.map((m) => Number((m[1] ?? m[2]!).replace(',', '.'))));
+}
 export default routes;

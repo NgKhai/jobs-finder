@@ -7,6 +7,7 @@ type Identity = { id: string; email: string };
 type Bindings = {
   DB: D1Database;
   DISCOVER?: string;
+  TEST_RUN?: string;
   STAGE?: string;
   APP_ORIGIN?: string;
   GOOGLE_CLIENT_ID?: string;
@@ -16,7 +17,7 @@ type Bindings = {
   ASSETS?: Fetcher;
 };
 export type Head = { scope: 'local' | 'fixture' | 'private'; snapshot: string };
-export type Env = { Bindings: Bindings; Variables: { requestId: string; head: Head } };
+export type Env = { Bindings: Bindings; Variables: { requestId: string; head: Head; actor: string } };
 type RequestContext = Context<Env>;
 const callback = '/api/v1/auth/google/callback';
 const cookie = '__Host-jobs';
@@ -92,7 +93,7 @@ export async function identity(c: RequestContext) {
     .first<Identity>();
   return user && allowed(c.env, user.email) ? user : null;
 }
-export function failure(c: RequestContext, status: 401 | 403 | 404 | 503, code: string) {
+export function failure(c: RequestContext, status: 400 | 401 | 403 | 404 | 409 | 503, code: string) {
   return c.json({ error: { code, message: code, requestId: c.var.requestId } }, status);
 }
 export const auth = new Hono<Env>();

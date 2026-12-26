@@ -46,3 +46,47 @@ svg {
 select {
   background: var(--background);
 }
+.workspace h1 {
+  @apply text-2xl font-semibold tracking-tight;
+}
+.workspace .row {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+.workspace .panel {
+  @apply min-w-0 rounded-xl border border-line p-4 lg:p-5 [overflow-wrap:anywhere];
+}
+.workspace .panel h2 {
+  @apply font-medium tracking-tight text-base mb-3;
+}
+.workspace .control,
+.workspace .primary {
+  @apply inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50;
+}
+.workspace .primary,
+.workspace button.control[aria-pressed='true'] {
+  @apply bg-ink text-surface border-ink;
+}
+.workspace button.control:hover {
+  @apply border-subtle;
+}
+.workspace .toast {
+  @apply fixed bottom-5 right-5 z-50 rounded-lg bg-ink text-surface text-sm px-4 py-3 shadow-lg max-w-[90vw];
+}
+.workspace textarea {
+  display: block;
+  resize: vertical;
+}
+.workspace summary {
+  cursor: pointer;
+}
+.workspace .cards {
+  @apply grid items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3 p-3;
+}
+.workspace .cards button {
+  @apply rounded-xl border border-line;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+}

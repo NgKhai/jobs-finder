@@ -17,6 +17,10 @@ test('401-post local baseline', async ({ page, request }) => {
   } while (cursor);
   expect(ids.size).toBe(472);
   expect(counts).toEqual({ strong: 2, review: 25, low: 445 });
+  const overview = await (await request.get('/api/v1/overview')).json();
+  expect(overview).toMatchObject({ posts: 401, roles: 472, recommended: 25, missing: 11 });
+  const salaries = await get('?view=all&minSalary=15');
+  expect(salaries.total).toBeGreaterThanOrEqual(0);
   const recommended = await get('');
   expect(recommended.total).toBe(25);
   expect((await get('?view=needs-info')).total).toBe(11);

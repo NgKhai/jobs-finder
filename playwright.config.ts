@@ -7,7 +7,9 @@ export default defineConfig({
   use: { channel: 'msedge', baseURL: 'http://localhost:5173' },
   webServer: [
     {
-      command: personal ? 'pnpm dev:api' : 'pnpm --filter @jobs/api fixture',
+      command: personal
+        ? 'pnpm dev:api'
+        : `pnpm --filter @jobs/api fixture --var TEST_RUN:${Date.now()}`,
       url: 'http://127.0.0.1:8787/api/v1/health',
       timeout: 120000,
     },

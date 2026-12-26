@@ -68,53 +68,49 @@ export async function publish(db: D1Database, s: Snapshot) {
       JSON.stringify(s.stats),
     ),
   ];
-  const raw = new Map(s.posts.map((p) => [p.url, p]));
-  for (const group of s.config.groups) batch.push(sql('INSERT INTO sources VALUES(?,?)', s.id, group));
-  for (const { entry, key, jobs } of s.contents) {
-    if (!jobs.length) continue;
-    batch.push(sql('INSERT INTO post_contents VALUES(?,?,?)', s.id, key, entry.text));
-    for (const source of entry.sources)
-      batch.push(
-        sql(
-          'INSERT INTO posts VALUES(?,?,?,?,?,?)',
-          s.id,
-          raw.get(source.url)!.id,
-          key,
-          source.url,
-          source.group,
-          source.firstSeenAt,
-        ),
-      );
-    const first = entry.sources.map((x) => x.firstSeenAt).sort()[0]!;
-    for (const j of jobs) {
-      batch.push(
-        sql(
-          'INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)',
-          s.id,
-          j.id,
-          j.title,
-          j.location || null,
-          j.experience || null,
-          j.skills || null,
-          first,
-          j.search,
-          Number(j.needsInfo),
-        ),
-        sql('INSERT INTO job_sources VALUES(?,?,?)', s.id, j.id, key),
-        sql(
-          'INSERT INTO job_matches VALUES(?,?,?,?,?,?,?)',
-          s.id,
-          j.id,
-          j.score,
-          j.fit,
-          j.priority,
-          j.rank,
-          j.reason,
-        ),
-      );
-    }
+  for (const [table, rows] of Object.entries(projection(s))) {
+    for (const row of rows)
+      batch.push(sql('INSERT INTO ' + table + ' VALUES(' + row.map(() => '?').join(',') + ')', ...row));
   }
   batch.push(activate);
   await db.batch(batch);
   return true;
+}
+export function projection(s: Snapshot) {
+  const tables: Record<string, (string | number | null)[][]> = {
+    sources: [],
+    post_contents: [],
+    posts: [],
+    jobs: [],
+    job_sources: [],
+    job_matches: [],
+  };
+  const raw = new Map(s.posts.map((p) => [p.url, p]));
+  const groups = new Set<string>();
+  for (const { entry, key, jobs } of s.contents) {
+    if (!jobs.length) continue;
+    tables.post_contents!.push([s.id, key, entry.text]);
+    for (const p of entry.sources) {
+      groups.add(p.group);
+      tables.posts!.push([s.id, raw.get(p.url)!.id, key, p.url, p.group, p.firstSeenAt]);
+    }
+    const first = entry.sources.map((x) => x.firstSeenAt).sort()[0]!;
+    for (const j of jobs) {
+      tables.jobs!.push([
+        s.id,
+        j.id,
+        j.title,
+        j.location || null,
+        j.experience || null,
+        j.skills || null,
+        first,
+        j.search,
+        Number(j.needsInfo),
+      ]);
+      tables.job_sources!.push([s.id, j.id, key]);
+      tables.job_matches!.push([s.id, j.id, j.score, j.fit, j.priority, j.rank, j.reason]);
+    }
+  }
+  for (const group of groups) tables.sources!.push([s.id, group]);
+  return tables;
 }

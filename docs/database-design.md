@@ -1,5 +1,7 @@
 # Mô hình dữ liệu D1, SQLite và R2
 
+[M4](workspace.md) dùng [migration 0004](../packages/database/migrations/0004_workspace.sql). job_states có khóa (user_id, job_id), cờ is_read, saved, hidden và notes. feedback, job_revisions và preferences lưu lịch sử riêng. user_settings lưu phiên bản hiện tại. job_imports dùng khóa nội dung theo tài khoản. import_batches đánh dấu chủ của lần nạp, user_snapshots quyết định quyền đọc. [Công cụ D1](import-d1.md) chỉ kích hoạt sau khi đối soát. Các bảng đích ở dưới mô tả cả phiên bản sau.
+
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 Xem [D1 local](../packages/database/migrations/0002_discover.sql), [SQLite](../packages/local-database/migrations/0002_snapshot.sql) và [Discover M2](discover.md) cho cấu trúc hiện hành. Phần sau mô tả thiết kế đích.
 

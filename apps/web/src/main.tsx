@@ -22,7 +22,7 @@ import { Button } from '@jobs/ui';
 import { sampleJobs } from './demo';
 import { sessionSchema } from '@jobs/contracts';
 import './style.css';
-import { DiscoverJobs } from './DiscoverJobs';
+import { Workspace } from './Workspace';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30000 } } });
 async function get(path: string): Promise<unknown> {
@@ -312,12 +312,11 @@ function Dashboard() {
           {t('logoutError')}
         </p>
       )}
-      <DiscoverJobs
+      <Workspace
         key={user?.id ?? 'local'}
         account={user?.id ?? 'local'}
-        preferences={
+        logout={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Preferences />
             {user && (
               <button
                 title={user.email}
@@ -339,7 +338,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/demo/*" element={<Discover />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/app/discover" element={<Dashboard />} />
+        <Route path="/app/*" element={<Dashboard />} />
         <Route path="*" element={<Navigate to="/app/discover" replace />} />
       </Routes>
     </BrowserRouter>

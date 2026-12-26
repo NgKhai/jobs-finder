@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -6,12 +6,17 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  Layers,
+  Columns2,
+  LayoutGrid,
+  Table2,
+  Bookmark,
   Search,
   Link2,
   X,
   MapPin,
 } from 'lucide-react';
+import { JobTools, FiltersPanel, type Filters } from './JobTools';
+import type { Settings } from '@jobs/contracts';
 import { jobsPath } from '@jobs/shared';
 import { listResult, detailResult, type Listing } from '@jobs/contracts';
 
@@ -42,10 +47,12 @@ function Details({
   id,
   snapshot,
   select,
+  onRemove,
 }: {
   id: string;
   snapshot: string;
   select: (id: string) => void;
+  onRemove: (action: 'hidden' | 'saved' | 'read') => void;
 }) {
   const { t, i18n } = useTranslation();
   const detail = useQuery({
@@ -71,6 +78,7 @@ function Details({
         <MapPin size={15} />
         {job.location || t('unknown')}
       </p>
+      <JobTools job={job} onRemove={onRemove} />
       <dl className="my-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
         <dt className="text-subtle">{t('experience')}</dt>
         <dd>{job.experience || t('unknown')}</dd>
@@ -128,13 +136,41 @@ function Details({
     </>
   );
 }
-export function DiscoverJobs({ preferences, account }: { preferences: ReactNode; account: string }) {
+export function DiscoverJobs({
+  saved,
+  account,
+  layout,
+  setLayout,
+  initial,
+}: {
+  saved: boolean;
+  account: string;
+  layout: Settings['layout'];
+  setLayout: (v: Settings['layout']) => void;
+  initial: string;
+}) {
   const { t } = useTranslation();
-  const [filters, setFilters] = useState({ q: '', view: 'recommended', sort: 'priority' });
+  if (!/^[0-9a-f]{64}$/.test(initial)) initial = '';
+  const defaults = { q: '', view: saved ? 'saved' : 'recommended', sort: 'priority' };
+  const [filters, setFilters] = useState<Filters>(initial ? { ...defaults, view: 'all' } : defaults);
   const [pages, setPages] = useState<string[]>([]);
-  const [selected, select] = useState('');
-  function change(next: Partial<typeof filters>) {
-    setFilters({ ...filters, ...next });
+  const [selected, select] = useState(initial);
+  const scroll = useRef(0);
+  const search = useRef<HTMLInputElement>(null);
+  const split = layout === 'split';
+  const focus = (id: string) => {
+    if (!selected) scroll.current = window.scrollY;
+    select(id);
+    if (!id) requestAnimationFrame(() => window.scrollTo(0, scroll.current));
+    else if (!split || window.innerWidth < 768) window.scrollTo(0, 0);
+  };
+  function change(next: Partial<Filters>) {
+    const updated = { ...filters };
+    for (const [k, v] of Object.entries(next)) {
+      if (v || k === 'q') updated[k] = v ?? '';
+      else delete updated[k];
+    }
+    setFilters(updated);
     setPages([]);
     select('');
   }
@@ -149,150 +185,273 @@ export function DiscoverJobs({ preferences, account }: { preferences: ReactNode;
   const data = list.data;
   const id = selected || data?.items[0]?.id;
   const next = data?.nextCursor;
-  const reset = () => change({ q: '', view: 'recommended', sort: 'priority' });
+  const reset = () => {
+    setFilters(defaults);
+    setPages([]);
+    select('');
+  };
+  function onRemove(action: 'hidden' | 'read' | 'saved') {
+    if (
+      (action === 'hidden' && filters.view !== 'saved') ||
+      (action === 'read' && filters.read) ||
+      (action === 'saved' && (filters.saved || filters.view === 'saved'))
+    ) {
+      select('');
+      setPages([]);
+    }
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        (e.target as Element).closest('input,textarea,select,[contenteditable]')
+      )
+        return;
+      if (e.key === '/') {
+        e.preventDefault();
+        focus('');
+        requestAnimationFrame(() => search.current?.focus());
+      }
+      if (e.key === 'Escape') focus('');
+      if (!data || !['j', 'k'].includes(e.key)) return;
+      const index = data.items.findIndex((x) => x.id === id);
+      const target = data.items[Math.max(0, index + (e.key === 'j' ? 1 : -1))];
+      if (target) {
+        focus(target.id);
+        document.getElementById('role-' + target.id)?.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
   return (
     <>
-      <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
-          <div className="flex items-center gap-2 font-semibold tracking-tight sm:text-lg">
-            <Layers size={22} />
-            Jobs Finder
-          </div>
-          {preferences}
+      <div className={selected ? (split ? 'hidden md:block' : 'hidden') : ''}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {t(saved ? 'saved' : 'discover')}
+          </h1>
+          {data && (
+            <span className="flex items-center gap-2 text-xs text-subtle">
+              <span
+                className={
+                  'size-2 rounded-full ' + (data.dataset === 'local' ? 'bg-emerald-500' : 'bg-amber-500')
+                }
+              />
+              {t(data.dataset)}
+            </span>
+          )}
         </div>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
-        <div className={selected ? 'hidden md:block' : ''}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('discover')}</h1>
-            {data && (
-              <span className="flex items-center gap-2 text-xs text-subtle">
-                <span
-                  className={
-                    'size-2 rounded-full ' +
-                    (data.dataset === 'local' ? 'bg-emerald-500' : 'bg-amber-500')
-                  }
-                />
-                {t(data.dataset)}
-              </span>
-            )}
-          </div>
-          <div className="my-5 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <nav className="flex flex-wrap gap-1">
-              {['recommended', 'all', 'needs-info'].map((v) => (
-                <button
-                  key={v}
-                  className="rounded-lg px-2 py-2 font-medium text-subtle aria-pressed:bg-ink aria-pressed:text-surface sm:px-3"
-                  aria-pressed={v === filters.view}
-                  onClick={() => change({ view: v })}
-                >
-                  {t(v)}
-                </button>
-              ))}
-            </nav>
-            <div className="flex flex-1 flex-wrap gap-2 sm:flex-none">
-              <label className="flex h-10 min-w-44 flex-1 items-center gap-2 rounded-lg border border-line px-3 text-subtle sm:w-72">
-                <Search size={16} />
-                <input
-                  type="search"
-                  className="min-w-0 flex-1 text-ink"
-                  aria-label={t('search')}
-                  placeholder={t('search')}
-                  maxLength={120}
-                  value={filters.q}
-                  onChange={(e) => change({ q: e.target.value })}
-                />
-                {filters.q && (
-                  <button aria-label={t('reset')} onClick={() => change({ q: '' })}>
-                    <X size={15} />
-                  </button>
-                )}
-              </label>
-              <select
-                aria-label={t('sort')}
-                className="h-10 rounded-lg border border-line px-2"
-                value={filters.sort}
-                onChange={(e) => change({ sort: e.target.value })}
+        <div className="my-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <nav className="flex flex-wrap gap-1">
+            {(saved ? ['saved'] : ['recommended', 'all', 'needs-info', 'hidden']).map((v) => (
+              <button
+                key={v}
+                className="rounded-lg px-2 py-2 font-medium text-subtle aria-pressed:bg-ink aria-pressed:text-surface sm:px-3"
+                aria-pressed={v === filters.view}
+                onClick={() => change({ view: v })}
               >
-                {['priority', 'score', 'newest'].map((v) => (
-                  <option key={v} value={v}>
-                    {t(v)}
-                  </option>
-                ))}
-              </select>
-            </div>
+                {t(v)}
+              </button>
+            ))}
+          </nav>
+          <div className="flex flex-1 flex-wrap gap-2 sm:flex-none">
+            <label className="flex h-10 min-w-52 flex-1 items-center gap-2 rounded-lg border border-line px-3 text-subtle sm:w-72">
+              <Search size={16} />
+              <input
+                ref={search}
+                type="search"
+                className="min-w-0 flex-1 text-ink"
+                aria-label={t('search')}
+                placeholder={t('search')}
+                maxLength={120}
+                value={filters.q}
+                onChange={(e) => change({ q: e.target.value })}
+              />
+              {filters.q && (
+                <button aria-label={t('reset')} onClick={() => change({ q: '' })}>
+                  <X size={15} />
+                </button>
+              )}
+            </label>
+            <select
+              aria-label={t('sort')}
+              className="h-10 rounded-lg border border-line px-2"
+              value={filters.sort}
+              onChange={(e) => change({ sort: e.target.value })}
+            >
+              {['priority', 'score', 'newest'].map((v) => (
+                <option key={v} value={v}>
+                  {t(v)}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-        {list.isError ? (
-          <div role="alert">
-            {t('error')}{' '}
-            <button
-              className="underline"
-              onClick={() => {
-                change({});
-                void list.refetch();
-              }}
-            >
-              {t('retry')}
-            </button>
+        <div className="relative">
+          <div className="min-w-0">
+            <FiltersPanel filters={filters} change={change} reset={reset} />
           </div>
-        ) : !data ? (
-          <p>{t('loading')}…</p>
-        ) : !id ? (
-          <div className="rounded-xl border border-line p-12 text-center">
-            {t('empty')}{' '}
-            <button onClick={reset} className="underline">
-              {t('clear')}
-            </button>
+          <div className="absolute top-0 right-0 flex gap-1">
+            {(
+              [
+                ['split', Columns2],
+                ['table', Table2],
+                ['cards', LayoutGrid],
+              ] as const
+            ).map(([k, Icon]) => (
+              <button
+                className="control"
+                key={k}
+                title={t(k)}
+                aria-label={t(k)}
+                aria-pressed={layout === k}
+                onClick={() => {
+                  setLayout(k);
+                  select('');
+                }}
+              >
+                <Icon size={16} />
+              </button>
+            ))}
           </div>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-line text-sm [overflow-wrap:anywhere] md:grid md:h-[max(460px,calc(100dvh-240px))] md:grid-cols-[38%_1fr]">
-            <section
-              className={
-                'min-h-0 flex-col border-line md:flex md:border-r ' + (selected ? 'hidden' : 'flex')
-              }
-            >
-              <div className="flex items-center justify-between border-b border-line px-4 py-2 text-xs text-subtle">
-                <span aria-live="polite">
-                  {t('roles')} · {pages.length * 20 + 1}–{pages.length * 20 + data.items.length} /{' '}
-                  {data.total}
-                </span>
-                <div className="flex gap-2">
-                  <button
-                    className="rounded-md border border-line p-1 disabled:opacity-30"
-                    aria-label={t('prev')}
-                    disabled={!cursor}
-                    onClick={() => {
+        </div>
+      </div>
+      {list.isError ? (
+        <div role="alert">
+          {t('error')}{' '}
+          <button
+            className="underline"
+            onClick={() => {
+              change({});
+              void list.refetch();
+            }}
+          >
+            {t('retry')}
+          </button>
+        </div>
+      ) : !data ? (
+        <div className="panel animate-pulse bg-muted h-40">{t('loading')}…</div>
+      ) : !id ? (
+        <div className="rounded-xl border border-line p-12 text-center">
+          {t('empty')}{' '}
+          <button onClick={reset} className="underline">
+            {t('clear')}
+          </button>
+        </div>
+      ) : (
+        <div
+          className={
+            'overflow-hidden rounded-xl border border-line text-sm [overflow-wrap:anywhere] ' +
+            (split
+              ? 'md:grid md:h-[max(460px,calc(100dvh-310px))] md:grid-cols-[38%_minmax(0,1fr)]'
+              : '')
+          }
+        >
+          <section
+            className={
+              'min-h-0 min-w-0 flex-col border-line ' +
+              (split ? 'md:flex md:border-r ' : '') +
+              (selected ? 'hidden' : 'flex')
+            }
+          >
+            <div className="flex items-center justify-between border-b border-line px-4 py-2 text-xs text-subtle">
+              <span aria-live="polite">
+                {t('roles')} · {pages.length * 20 + 1}–{pages.length * 20 + data.items.length} /{' '}
+                {data.total}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  className="rounded-md border border-line p-1 disabled:opacity-30"
+                  aria-label={t('prev')}
+                  disabled={!cursor}
+                  onClick={() => {
+                    select('');
+                    setPages(pages.slice(0, -1));
+                  }}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  className="rounded-md border border-line p-1 disabled:opacity-30"
+                  aria-label={t('next')}
+                  disabled={!next}
+                  onClick={() => {
+                    if (next) {
                       select('');
-                      setPages(pages.slice(0, -1));
-                    }}
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  <button
-                    className="rounded-md border border-line p-1 disabled:opacity-30"
-                    aria-label={t('next')}
-                    disabled={!next}
-                    onClick={() => {
-                      if (next) {
-                        select('');
-                        setPages([...pages, next]);
-                      }
-                    }}
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
+                      setPages([...pages, next]);
+                    }
+                  }}
+                >
+                  <ChevronRight size={16} />
+                </button>
               </div>
-              <div key={path} className="divide-y divide-line md:overflow-y-auto">
+            </div>
+            {layout === 'table' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left min-w-[700px]">
+                  <thead className="bg-muted text-xs text-subtle">
+                    <tr>
+                      {['title', 'location', 'experience', 'skills', 'match', 'seen'].map((k) => (
+                        <th className="p-3" key={k}>
+                          {t(k)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.items.map((j) => (
+                      <tr key={j.id} className="border-t border-line hover:bg-muted">
+                        <td className="p-3">
+                          <button
+                            id={'role-' + j.id}
+                            className="font-semibold text-left hover:underline"
+                            onClick={() => focus(j.id)}
+                          >
+                            {j.saved ? '★ ' : ''}
+                            {j.title}
+                          </button>
+                        </td>
+                        {[j.location, j.experience, j.skills].map((v, i) => (
+                          <td key={i} className="p-3 max-w-52">
+                            {v || t('unknown')}
+                          </td>
+                        ))}
+                        <td className="p-3">
+                          <Fit job={j} />
+                        </td>
+                        <td className="p-3 whitespace-nowrap">{j.firstSeenAt.slice(0, 10)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div
+                key={path}
+                className={layout === 'cards' ? 'cards' : 'divide-y divide-line md:overflow-y-auto'}
+              >
                 {data.items.map((j) => (
                   <button
                     key={j.id}
-                    className="block w-full border-l-2 border-transparent p-4 text-left hover:bg-muted md:aria-pressed:border-ink md:aria-pressed:bg-muted"
+                    className="block w-full border-l-2 border-transparent p-4 text-left hover:bg-muted md:aria-pressed:border-l-ink md:aria-pressed:bg-muted"
                     aria-pressed={j.id === id}
-                    onClick={() => select(j.id)}
+                    id={'role-' + j.id}
+                    onClick={() => focus(j.id)}
                   >
-                    <strong className="block font-semibold">{j.title}</strong>
+                    <strong
+                      className={'block ' + (j.read ? 'font-normal text-subtle' : 'font-semibold')}
+                    >
+                      {j.saved && <Bookmark className="inline mr-2" size={13} fill="currentColor" />}
+                      {j.title}
+                    </strong>
+                    {layout === 'cards' && (
+                      <span className="block text-xs text-subtle line-clamp-2 my-2">
+                        {j.skills || t('unknown')}
+                      </span>
+                    )}
                     <span className="mt-1 mb-3 block text-xs text-subtle">
                       {j.location || t('unknown')}
                     </span>
@@ -306,23 +465,34 @@ export function DiscoverJobs({ preferences, account }: { preferences: ReactNode;
                   </button>
                 ))}
               </div>
-            </section>
+            )}
+          </section>
+          {(split || selected) && (
             <article
               key={id}
               className={
-                'min-w-0 p-5 leading-relaxed md:block md:overflow-y-auto md:p-7 ' +
+                'min-w-0 p-5 leading-relaxed md:p-7 ' +
+                (split ? 'md:block md:overflow-y-auto ' : '') +
                 (selected ? '' : 'hidden')
               }
             >
-              <button className="mb-5 flex items-center gap-2 md:hidden" onClick={() => select('')}>
+              <button
+                className={'mb-5 flex items-center gap-2 ' + (split ? 'md:hidden' : '')}
+                onClick={() => focus('')}
+              >
                 <ArrowLeft size={16} />
                 {t('back')}
               </button>
-              <Details id={id} snapshot={account + ':' + data.snapshot} select={select} />
+              <Details
+                id={id}
+                snapshot={account + ':' + data.snapshot}
+                select={focus}
+                onRemove={onRemove}
+              />
             </article>
-          </div>
-        )}
-      </main>
+          )}
+        </div>
+      )}
     </>
   );
 }

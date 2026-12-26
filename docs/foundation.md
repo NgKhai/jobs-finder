@@ -44,7 +44,7 @@ Dùng Node 24.13 trở lên trong nhánh 24 và pnpm 12.4.2. Từ thư mục g�
 
 ## Hai thử nghiệm sớm
 
-**Desktop.** Windows x64 cần Rust stable MSVC, công cụ build C++ và WebView2. Chạy `pnpm --filter @jobs/desktop probe` để sao chép Node hiện tại vào thư mục binaries riêng và kiểm tra phiên bản. Chạy `pnpm --filter @jobs/desktop build` rồi `cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml` để kiểm tra phần Rust. Trong dev dùng nút Check Node sidecar. Rust chỉ cho gọi lệnh cố định --version. Đây là phép thử runtime. Chưa đóng gói worker và các dependency Node vào installer.
+**Desktop.** Windows x64 cần Rust stable MSVC, công cụ build C++ và WebView2. Chạy `pnpm --filter @jobs/desktop probe` để sao chép Node hiện tại vào thư mục binaries riêng và kiểm tra phiên bản. Chạy `pnpm --filter @jobs/desktop build` rồi `cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml` để kiểm tra phần Rust. Từ M5, `probe` còn kiểm tra giao thức của worker đóng gói. Xem [Desktop Agent](desktop-agent.md) để chạy bản hiện hành.
 
 **OAuth.** [Test mô phỏng](../apps/api/src/oauth.test.ts) kiểm tra callback, state và email trong danh sách mời bằng dữ liệu giả. Chưa kết nối Google, đổi code lấy token hay tạo session. Trước M3 cần kiểm tra callback đã đăng ký trên staging và xác minh token theo [security](security.md).
 

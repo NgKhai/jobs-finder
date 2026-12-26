@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { redact, validate } from './codex.js';
-import { summarize } from './usage.js';
+import { redact, validate } from './codex.ts';
+import { summarize } from './usage.ts';
 
 test('không cộng hai lần token cache và reasoning', () => {
   const totals = summarize([{}, {usage: {

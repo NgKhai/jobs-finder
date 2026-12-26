@@ -1,6 +1,28 @@
 # Desktop Agent trên Windows
 
-[Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
+[Thiết kế Jobs Finder](README.md) · [Cấu hình và phiên Edge](operations.md)
+
+## Chạy M5 từ repo
+
+1. Dùng Windows x64, Node 24.13+ trong nhánh 24, pnpm theo `packageManager`, Rust stable MSVC, C++ Build Tools, WebView2 và Edge. Chạy `pnpm install --frozen-lockfile` ở root.
+2. Chuẩn bị `groups.json` và `data/profile.json` theo [README](../README.md#worker-facebook-hiện-tại). Kiểm tra `codex login status`. Đăng nhập Facebook bằng `pnpm run login` hoặc **Settings → Facebook login**, tự hoàn thành xác minh rồi đóng cửa sổ Edge riêng.
+3. Chạy `pnpm build:desktop`. Mở `apps/desktop/src-tauri/target/debug/jobs-finder-desktop.exe`. Giữ `jobs-node.exe` và `runtime/` cạnh file này. Build lại nếu di chuyển repo hoặc cập nhật worker. Khi phát triển có thể dùng `pnpm dev:desktop`.
+4. Kiểm tra số nguồn và bấm **Find Jobs**. Đèn Facebook profile chỉ xác nhận có thư mục profile. Worker kiểm tra phiên thật khi bắt đầu quét. **Check again** đọc lại cấu hình. Không dùng CLI quét trong lúc ứng dụng đang quét.
+
+CLI cùng luồng SQLite hỗ trợ `pnpm run agent`, `pnpm run agent --deep` và `pnpm run agent --group=1 --limit=20`. Số nhóm tính từ 1 sau khi chuẩn hóa và loại URL lặp. Giới hạn áp dụng cho số ID gặp, kể cả ID cũ. Hàng đợi phân tích còn dở có thể chứa dữ liệu các nhóm khác. Lệnh trả mã khác 0 nếu lượt chưa thành công.
+
+## Dữ liệu local và khôi phục
+
+Lượt đầu tạo `data/agent.sqlite` bằng [migration local](../packages/local-database/migrations/0003_agent.sql). Agent dùng các bảng riêng cho dữ liệu thay đổi, giữ nguyên snapshot M2. Khi kho trống, đọc các tệp `data/posts/post-*.json` theo tên và nạp kết quả trong `data/codex-cache` nếu đúng khóa và schema. Luồng CLI JSON cũ ghi độc lập. Không dùng hai kho thay phiên để quét hằng ngày.
+
+- Ghi từng bài, liên kết nguồn, hàng chờ và checkpoint trong một transaction. Lưu kết quả từng batch đã kiểm tra. Tối đa 3 batch đồng thời, 20 nội dung mỗi batch. Thử lại tối đa 2 lần cho từng kết quả sai. Lỗi CLI giữ lại phần chưa xong cho lần bấm tiếp theo.
+- **Show local report** mở vị trí `data/agent-report.json`. Xem `entries[].roles`, `sources` và `possibleDuplicates`. Những gợi ý trùng theo chức danh, kỹ năng, kinh nghiệm và địa điểm cần kiểm tra thủ công. Worker giữ riêng các nội dung khác nhau. Báo cáo chỉ gồm kết quả đã phân tích và có thể thay đổi khi đổi CV. `strong / review` là số vị trí của các batch vừa hoàn tất, trước bộ lọc Needs more info trên web.
+- Khi phiên hết hạn, đăng nhập lại thủ công. Nếu hiện `No feed`, `No permalink`, `Timeout` hoặc `Read error`, kiểm tra quyền nhóm và thử riêng nhóm đó. Worker thử lại một lần nếu chưa đọc được ID nào và không bị chặn quyền. Không tự xử lý checkpoint bảo mật. Khi feed không tiến triển sau khi đã đọc được bài, xem `Feed stalled` và cân nhắc Deep scan.
+- **Pause** ngừng cấp việc mới, batch đang chạy vẫn có thể hoàn tất. **Stop** hủy lượt, **Quit** đóng sidecar. Khi khởi động lại, bấm Find Jobs để khôi phục việc chưa hoàn tất và đọc lại feed từ đầu dựa vào ID đã lưu. Không tiếp tục từ tọa độ cuộn cũ.
+- Sao lưu khi đã Quit. Giữ bản sao riêng của SQLite cùng tệp WAL nếu có, cấu hình, hồ sơ và cache. Khi cần quay lui, đóng app, giữ nguyên kho M5, chuyển về bản trước và dùng lại kho JSON. Không tự đưa dữ liệu mới từ SQLite vào JSON cũ hay D1.
+
+M5 chỉ ghi local. **Cloud dashboard** mở Discover hiện có. Pairing, primary, lệnh từ web, đồng bộ outbox và mở Discover theo lượt thuộc M6. Installer thuộc M8. Các phần dưới mô tả cả đích tích hợp.
+
 ## Hành vi người dùng
 
 1. Mở ứng dụng thủ công. Nếu đã chạy, đưa cửa sổ hiện có lên trước. Không quét khi mở. Không tạo tác vụ khởi động Windows.

@@ -12,6 +12,8 @@
 
 **Milestone 4** · [Dashboard cá nhân](workspace.md) và [nhập dữ liệu một lần lên D1](import-d1.md). Các chức năng chờ agent và CV được ghi rõ trong roadmap.
 
+**Milestone 5** · [Agent Windows](desktop-agent.md) chạy Tauri, Edge và Codex CLI theo yêu cầu, giữ tiến độ trong SQLite local.
+
 ## Đọc theo công việc
 
 | Cần quyết định hoặc triển khai | Tài liệu |

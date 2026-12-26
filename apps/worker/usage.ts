@@ -2,7 +2,18 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { appendFile, readFile } from 'node:fs/promises';
 
-export function summarize(rows) {
+export function summarize(
+  rows: {
+    usage?:
+      | {
+          input_tokens: number;
+          output_tokens: number;
+          cached_input_tokens?: number | undefined;
+          reasoning_output_tokens?: number | undefined;
+        }
+      | undefined;
+  }[],
+) {
   const totals = { calls: rows.length, unmetered: 0, input: 0, cached: 0, output: 0, reasoning: 0 };
   for (const { usage } of rows) {
     if (!usage) {
@@ -20,7 +31,7 @@ export function summarize(rows) {
 async function readQuota() {
   const child = spawn('codex', ['app-server'], { windowsHide: true });
   const lines = createInterface({ input: child.stdout });
-  const send = (id, method, params) => {
+  const send = (id: number, method: string, params: unknown) => {
     child.stdin.write(JSON.stringify({ id, method, params }) + '\n');
   };
   const timer = setTimeout(() => child.kill(), 30000);
@@ -45,13 +56,18 @@ async function readQuota() {
 }
 
 if (import.meta.main) {
-  const log = await readFile('data/codex-usage.jsonl', 'utf8').catch(error => {
+  const log = await readFile('data/codex-usage.jsonl', 'utf8').catch((error) => {
     if (error.code === 'ENOENT') return '';
     throw error;
   });
-  const totals = summarize(log.split('\n').filter(Boolean).map(line => JSON.parse(line)));
+  const totals = summarize(
+    log
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line)),
+  );
   console.log('Token tích lũy của worker', totals);
-  const snapshot = { ...await readQuota(), totals };
+  const snapshot = { ...(await readQuota()), totals };
   await appendFile('data/codex-quota.jsonl', JSON.stringify(snapshot) + '\n');
   console.log('Quota chung của tài khoản', snapshot.primary, snapshot.secondary);
 }

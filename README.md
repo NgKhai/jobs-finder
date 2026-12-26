@@ -4,6 +4,21 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
+## Milestone 5 · Jobs Finder trên Windows
+
+[Hướng dẫn Desktop Agent](docs/desktop-agent.md) · [Cấu hình Facebook và hồ sơ](#worker-facebook-hiện-tại)
+
+Sau khi cài dependency, chuẩn bị hồ sơ, đăng nhập Facebook và Codex theo hướng dẫn bên dưới, chạy trên Windows x64 có Rust MSVC, C++ Build Tools và WebView2.
+
+```powershell
+pnpm build:desktop
+.\apps\desktop\src-tauri\target\debug\jobs-finder-desktop.exe
+```
+
+Giữ nguyên thư mục build cạnh ứng dụng. Mở app rồi bấm **Find Jobs** để quét một lượt. **Deep scan** mở rộng phạm vi khi feed có nhiều bài cũ. Đóng cửa sổ để thu xuống tray. **Settings → Quit** thoát hẳn. Không chạy lịch nền.
+
+Agent lưu SQLite riêng và xuất `data/agent-report.json`. Lần đầu tự nhập kho JSON và cache hợp lệ. Kết quả mới ở máy cá nhân, đồng bộ D1 thuộc M6. Bản này chạy từ repo, installer thuộc M8.
+
 ## Milestone 4 · Dashboard cá nhân
 
 [Hướng dẫn sử dụng](docs/workspace.md) · [Nhập một lần lên D1](docs/import-d1.md)
@@ -75,11 +90,11 @@ if (!(Test-Path groups.json)) { Copy-Item groups.example.json groups.json }
 if (!(Test-Path data/profile.json)) { Copy-Item profile.example.json data/profile.json }
 ```
 
-1. Nếu chưa đăng nhập Codex, chạy `codex login`. Kiểm tra tài khoản có quyền dùng model được chọn trong [codex.js](apps/worker/codex.js).
+1. Nếu chưa đăng nhập Codex, chạy `codex login`. Kiểm tra tài khoản có quyền dùng model được chọn trong [codex.ts](apps/worker/codex.ts).
 2. Thay URL mẫu trong `groups.json`. Khi thử lần đầu, dùng một nhóm và đặt `postsPerGroup` thành 10 để giới hạn số bài thu thập.
 3. Điền kỹ năng và mục tiêu trong `data/profile.json` theo [mẫu hồ sơ](profile.example.json). Worker không tự đọc CV PDF.
 4. Chạy `pnpm run login`, đăng nhập Facebook trong cửa sổ Edge riêng và đóng cửa sổ khi thấy bảng tin.
-5. Chạy `pnpm run scan`. Xem các gợi ý đầu tiên trong terminal và mở `data/analysis-codex.json` để xem đầy đủ.
+5. Dùng **Find Jobs** hoặc `pnpm run agent` cho SQLite. Nếu cần duy trì luồng JSON cũ, chạy `pnpm run scan`. Xem các gợi ý đầu tiên trong terminal và mở `data/analysis-codex.json` để xem đầy đủ.
 
 ## Lệnh thường dùng
 
@@ -89,10 +104,12 @@ if (!(Test-Path data/profile.json)) { Copy-Item profile.example.json data/profil
 | `pnpm run analyze --pilot` | 20 nội dung đầu sau lọc trùng theo thứ tự tên file, ghi `data/pilot-codex.json` |
 | `pnpm run analyze` | Toàn bộ kho, ghi `data/analysis-codex.json` |
 | `pnpm run scan` | Quét Facebook một lượt rồi phân tích bằng Codex |
-| `pnpm start` | Quét và phân tích theo chu kỳ cấu hình |
+| `pnpm start` | Quét một lượt bằng CLI JSON cũ |
+| `pnpm run agent` | Chạy một lượt giống nút Find Jobs |
+| `pnpm run agent --group=1 --limit=20` | Kiểm tra riêng nhóm đầu, tối đa 20 bài |
 | `pnpm test` | Chạy kiểm thử với bảng tin mô phỏng bằng Edge, không cần đăng nhập Facebook |
 
-`pnpm start` chạy trong terminal đến khi dừng bằng Ctrl+C. Máy cần bật và tiến trình cần hoạt động. Mỗi lượt phân tích **toàn bộ kho đã lưu**, dùng lại cache khi có thể. Nếu đã có nhiều bài, giảm `postsPerGroup` chỉ giới hạn phần thu thập.
+Không chạy song song hai luồng trên cùng profile Edge. Báo cáo và số liệu token của CLI JSON tách riêng với SQLite của agent.
 
 ## Đọc báo cáo
 

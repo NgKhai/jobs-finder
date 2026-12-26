@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { parseConfig, scanGroup, LoginRequired } from './collector.js';
+import { parseConfig, scanGroup, LoginRequired } from './collector.ts';
 
 const group = 'https://www.facebook.com/groups/jobs/';
 test('chuẩn hóa danh sách nhóm và từ chối domain khác', () => {

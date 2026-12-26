@@ -11,10 +11,10 @@ import {
   type Report,
 } from '@jobs/contracts';
 import { searchKey, priorities } from '@jobs/shared';
-import { parseConfig, identifyPost } from '../../worker/collector.js';
-import { deduplicate } from '../../worker/analysis.js';
-import { cacheKey, model } from '../../worker/codex.js';
-import { summarize } from '../../worker/usage.js';
+import { parseConfig, identifyPost } from '../../worker/collector.ts';
+import { deduplicate } from '../../worker/analysis.ts';
+import { cacheKey, model } from '../../worker/codex.ts';
+import { summarize } from '../../worker/usage.ts';
 import { fixture } from './fixture.ts';
 
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');

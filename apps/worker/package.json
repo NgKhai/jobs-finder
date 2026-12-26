@@ -3,11 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "playwright-core": "1.66.1",
-    "@jobs/prompts": "workspace:*"
+    "@jobs/prompts": "workspace:*",
+    "zod": "^4.3"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "~5.9.3"
+  }
 }

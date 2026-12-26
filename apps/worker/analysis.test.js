@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deduplicate } from './analysis.js';
+import { deduplicate } from './analysis.ts';
 
 test('gộp bài đăng chéo và giữ cả hai nguồn', () => {
   const entries = deduplicate([

@@ -1,5 +1,7 @@
 # Phân tích JD và đối chiếu CV
 
+Xem [hướng dẫn M6](cloud-agent.md) để tra cứu hành vi đã triển khai, giới hạn, API và kiểm thử. Chương này bao gồm cả kế hoạch dài hạn.
+
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 ## Từ worker hiện tại đến pipeline nhiều tầng
 

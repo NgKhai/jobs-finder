@@ -10,10 +10,10 @@ Chạy `pnpm dev` tại thư mục gốc sau khi cài dependency theo [README](.
 | /app/saved | Xem riêng các việc đã lưu. Ẩn việc sẽ bỏ việc khỏi danh sách khám phá nhưng giữ bookmark và ghi chú. Mở Đã ẩn để hiện lại. |
 | /app/overview | Xem số bài, vị trí, đề xuất, việc thiếu thông tin, đã lưu và đã ẩn. Chọn toàn thời gian hoặc 7, 30, 90 ngày theo thời điểm thu thập đầu tiên. Bấm vị trí để xem chi tiết. |
 | /app/imports | Dán JD, thêm URL HTTPS tùy chọn và ghi chú. Mở một mục để đọc toàn văn. Nội dung trùng sau chuẩn hóa khoảng trắng và chữ hoa thường giữ bản đầu trong tài khoản. |
-| /app/preferences | Nhập tiêu chí bắt buộc, ưu tiên, công nghệ và công việc mong muốn. Kéo nhóm hoặc dùng nút lên xuống rồi lưu. Thứ tự tác động đến cách sắp xếp Priority. Các tiêu chí cho AI chờ agent M6. |
+| /app/preferences | Nhập tiêu chí bắt buộc, ưu tiên, công nghệ và công việc mong muốn. Kéo nhóm hoặc dùng nút lên xuống rồi lưu. Thứ tự tác động đến cách sắp xếp Priority. Agent M6 nhận tiêu chí khi đồng bộ cấu hình. |
 | /app/settings | Lưu EN/VI, System/Light/Dark và kiểu xem. Tài khoản mới dùng Cards trên màn hình nhỏ và Split trên desktop. |
 
-Trong chi tiết, chọn đã đọc, lưu, ẩn, ghi chú, phản hồi hoặc bổ sung JD. Lưu ghi chú trống để xóa. Dùng Feedback trước khi ẩn hoặc mở lại từ Đã ẩn để gửi lý do. Các phiên bản JD bổ sung giữ riêng bản gốc. JD mới và phần bổ sung chờ agent xử lý ở M6. Điểm và nhãn thiếu thông tin vẫn là kết quả của báo cáo đã nhập. Feedback không tự sửa tiêu chí. M7 bổ sung CV và quản lý đơn.
+Trong chi tiết, chọn đã đọc, lưu, ẩn, ghi chú, phản hồi hoặc bổ sung JD. Lưu ghi chú trống để xóa. Dùng Feedback trước khi ẩn hoặc mở lại từ Đã ẩn để gửi lý do. Các phiên bản JD bổ sung giữ riêng bản gốc. Yêu cầu [agent M6](cloud-agent.md) phân tích JD mới hoặc phần bổ sung. Điểm và nhãn thiếu thông tin vẫn là kết quả của báo cáo đã nhập. Feedback không tự sửa tiêu chí. M7 bổ sung CV và quản lý đơn.
 
 Phím J/K chọn vị trí trong trang hiện tại, S lưu hoặc bỏ lưu, H ẩn hoặc hiện lại, O mở nguồn đầu tiên, / tìm kiếm và Esc đóng chi tiết. Phím tắt tạm dừng khi nhập liệu. Mobile có nút quay lại danh sách để giữ bộ lọc.
 

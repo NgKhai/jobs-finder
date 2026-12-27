@@ -14,6 +14,13 @@ import {
   identifyPost,
 } from './collector.ts';
 
+function readFileSyncSafe() {
+  try {
+    return readFileSync('groups.json', 'utf8');
+  } catch {
+    return '{"intervalMinutes":30,"scrolls":300,"postsPerGroup":100}';
+  }
+}
 export function settings() {
   const config = parseConfig(JSON.parse(readFileSync('groups.json', 'utf8')));
   if (!config.groups.length) throw Error('Missing groups');
@@ -182,6 +189,8 @@ export async function collect(
             `INSERT INTO source_checkpoints(source,run_id,last_post) VALUES (?,?,?) ON CONFLICT(source) DO UPDATE SET run_id=excluded.run_id,last_post=excluded.last_post`,
           )
           .run(source, state.runId, ref.id);
+        if (k !== 'known')
+          db.db.prepare('INSERT OR IGNORE INTO run_posts VALUES(?,?)').run(state.runId, ref.id);
         return k;
       });
       state.seen++;
@@ -243,11 +252,28 @@ export async function scan(
   control: Control,
   deep: boolean,
   send: (s: Progress) => void,
-  options: { group?: number; limit?: number } = {},
+  options: {
+    group?: number;
+    limit?: number;
+    sources?: string[];
+    profile?: import('./codex.ts').Profile;
+    pendingOnly?: boolean;
+    holdAI?: boolean;
+    remote?: boolean;
+    sync?: { id: string; config: import('./sync.ts').Config };
+  } = {},
 ) {
   const state = { ...initial(), runId: randomUUID(), phase: 'Preparing' };
   send(state);
-  const { config, profile } = settings();
+  const configured =
+    options.sources && options.profile
+      ? {
+          config: parseConfig({ ...JSON.parse(readFileSyncSafe()), groups: options.sources }),
+          profile: options.profile,
+        }
+      : settings();
+  const config = configured.config;
+  const profile = options.profile ?? configured.profile;
   if (options.group !== undefined) {
     const source = config.groups[options.group - 1];
     if (!source) throw Error('Group index out of range');
@@ -262,6 +288,10 @@ export async function scan(
     send({ ...state });
   };
   const q = new Queue(db, state, control, notify);
+  if (options.holdAI) {
+    q.blocked = true;
+    state.issue = 'Quota threshold reached';
+  }
   let context: BrowserContext | undefined;
   try {
     db.seed('data');
@@ -270,31 +300,46 @@ export async function scan(
       .run(state.runId, Date.now());
     notify();
     await control.gate();
-    context = await chromium.launchPersistentContext('data/edge', {
-      channel: 'msedge',
-      headless: true,
-      viewport: { width: 1366, height: 900 },
-    });
-    const close = () => void context?.close().catch(() => {});
-    control.abort.signal.addEventListener('abort', close, { once: true });
-    await control.gate();
-    const page = context.pages()[0] ?? (await context.newPage());
-    state.phase = 'Collecting';
-    q.pump();
-    for (const group of config.groups) {
+    if (!options.pendingOnly) {
+      context = await chromium.launchPersistentContext('data/edge', {
+        channel: 'msedge',
+        headless: true,
+        viewport: { width: 1366, height: 900 },
+      });
+      const close = () => void context?.close().catch(() => {});
+      control.abort.signal.addEventListener('abort', close, { once: true });
       await control.gate();
-      state.group++;
-      notify();
-      const reason = await readSource(page, group, config.scrolls, config.postsPerGroup, deep, q);
-      state.reasons.push(reason);
-      db.db
-        .prepare(
-          `INSERT INTO source_checkpoints(source,run_id,reason,last_success) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET run_id=excluded.run_id,reason=excluded.reason,last_success=coalesce(excluded.last_success,last_success)`,
-        )
-        .run(group, state.runId, reason, failed(reason) ? null : Date.now());
-      notify();
+      const page = context.pages()[0] ?? (await context.newPage());
+      state.phase = 'Collecting';
+      q.pump();
+      for (const group of config.groups) {
+        await control.gate();
+        state.group++;
+        notify();
+        const previous = { ...state };
+        const reason = await readSource(page, group, config.scrolls, config.postsPerGroup, deep, q);
+        state.reasons.push(reason);
+        db.db.prepare('INSERT OR REPLACE INTO run_sources VALUES(?,?,?)').run(
+          state.runId,
+          group,
+          JSON.stringify({
+            url: group,
+            reason,
+            seen: state.seen - previous.seen,
+            known: state.known - previous.known,
+            duplicate: state.duplicate - previous.duplicate,
+            fresh: state.fresh - previous.fresh,
+          }),
+        );
+        db.db
+          .prepare(
+            `INSERT INTO source_checkpoints(source,run_id,reason,last_success) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET run_id=excluded.run_id,reason=excluded.reason,last_success=coalesce(excluded.last_success,last_success)`,
+          )
+          .run(group, state.runId, reason, failed(reason) ? null : Date.now());
+        notify();
+      }
+      await context.close();
     }
-    await context.close();
     state.phase = 'Draining';
     notify();
     await q.drain();
@@ -314,9 +359,20 @@ export async function scan(
       const path = 'data/agent-report.json';
       writeFileSync(path + '.tmp', JSON.stringify(db.report(), null, 2));
       renameSync(path + '.tmp', path);
-      db.db
-        .prepare('UPDATE runs SET finished=?,status=?,summary=? WHERE id=?')
-        .run(Date.now(), state.phase, JSON.stringify(state), state.runId);
+      const { materialize } = await import('./sync.ts');
+      db.transaction(() => {
+        db.db.prepare('UPDATE runs SET finished=?,status=?,summary=? WHERE id=?').run(
+          Date.now(),
+          state.phase,
+          JSON.stringify({
+            ...state,
+            trigger: options.remote ? 'web' : 'desktop',
+            totalPosts: db.db.prepare('SELECT count(*) n FROM agent_posts').get()?.n,
+          }),
+          state.runId,
+        );
+        if (options.sync) materialize(db.db, options.sync.id, options.sync.config);
+      });
       send(state);
     } finally {
       db.close();

@@ -1,3 +1,4 @@
+import { Analysis } from './Cloud';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -79,6 +80,7 @@ function Details({
         {job.location || t('unknown')}
       </p>
       <JobTools job={job} onRemove={onRemove} />
+      <Analysis id={job.id} />
       <dl className="my-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
         <dt className="text-subtle">{t('experience')}</dt>
         <dd>{job.experience || t('unknown')}</dd>
@@ -151,8 +153,11 @@ export function DiscoverJobs({
 }) {
   const { t } = useTranslation();
   if (!/^[0-9a-f]{64}$/.test(initial)) initial = '';
+  const runId = new URLSearchParams(window.location.search).get('runId');
   const defaults = { q: '', view: saved ? 'saved' : 'recommended', sort: 'priority' };
-  const [filters, setFilters] = useState<Filters>(initial ? { ...defaults, view: 'all' } : defaults);
+  const [filters, setFilters] = useState<Filters>(
+    initial || runId ? { ...defaults, view: 'all' } : defaults,
+  );
   const [pages, setPages] = useState<string[]>([]);
   const [selected, select] = useState(initial);
   const scroll = useRef(0);
@@ -176,6 +181,7 @@ export function DiscoverJobs({
   }
   const cursor = pages.at(-1);
   const query = new URLSearchParams(filters);
+  if (runId) query.set('runId', runId);
   if (cursor) query.set('cursor', cursor);
   const path = '?' + query.toString();
   const list = useQuery({

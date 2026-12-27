@@ -1,0 +1,304 @@
+import { it, expect } from 'vitest';
+import { createRequire } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { publish } from './store.ts';
+import { readSnapshot } from './snapshot.ts';
+import app from '../src/index.ts';
+import { configuration, connect, flush, materialize } from '../../worker/sync.ts';
+import { initial } from '../../worker/protocol.ts';
+import { stmt } from '../src/events.ts';
+const root = resolve('../..');
+const real = process.env.JOBS_VERIFY_ARCHIVE === '670';
+it(
+  (real ? '670 posts replay: ' : 'fixture: ') +
+    'pairs, applies M5 over M4, retries lost ACK, fences device and retains user state',
+  async () => {
+    const wrangler = createRequire(import.meta.url)('wrangler') as typeof import('wrangler');
+    const proxy = await wrangler.getPlatformProxy<{ DB: D1Database }>({
+      configPath: 'wrangler.jsonc',
+      persist: false,
+      remoteBindings: false,
+    });
+    const db = proxy.env.DB,
+      q = stmt(db);
+    const local = connect(':memory:');
+    try {
+      const migrations = resolve(root, 'packages/database/migrations');
+      for (const file of readdirSync(migrations).sort()) {
+        const sql = readFileSync(resolve(migrations, file), 'utf8').replace(/^--.*$/gm, '');
+        for (const statement of sql.split(/;\s*(?=CREATE |$)/).filter((x) => x.trim()))
+          await db.prepare(statement.trim()).run();
+      }
+      const snap = readSnapshot(real ? 'local' : 'fixture', root);
+      await publish(db, snap);
+      const env = { DB: db, DISCOVER: snap.scope };
+      const origin = 'http://127.0.0.1:8787';
+      const url = origin + '/api/v1/';
+      const api = async (path: string, data?: unknown, token?: string, status = 200) => {
+        const res = await app.request(
+          url + path,
+          {
+            method: path === 'agent-settings' && data ? 'PUT' : data === undefined ? 'GET' : 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(path.startsWith('agent/')
+                ? token
+                  ? { Authorization: 'Bearer ' + token }
+                  : {}
+                : { Origin: origin, 'X-Jobs-CSRF': 'workspace' }),
+            },
+            ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
+          },
+          env,
+        );
+        expect(res.status, path).toBe(status);
+        return res.json() as Promise<{
+          id: string;
+          code: string;
+          secret: string;
+          token: string;
+          generation: number;
+          posts: number;
+          score: number;
+          command: { id: string; lease: string };
+        }>;
+      };
+      const old = snap.contents[0]!.jobs[0]!.id;
+      const user = real ? 'dev:local' : 'test:fixture';
+      await q(
+        'INSERT INTO job_states(user_id,job_id,revision,saved,hidden,is_read,notes) VALUES(?,?,1,1,1,1,?)',
+        user,
+        old,
+        'retain',
+      ).run();
+      const pair = await api('agent/pairings', { name: 'test' });
+      await api('devices/pair', { code: pair.code });
+      const { token, id } = await api('agent/pairings/exchange', { secret: pair.secret });
+      await api('agent/pairings/exchange', { secret: pair.secret }, undefined, 400);
+      const send = (path: string, data?: unknown) => api('agent/' + path, data, token);
+      const profile = snap.profile ?? { years: 1, summary: 'dev', skills: [], targets: [], avoid: [] };
+      const poll = { ...initial(), busy: false, version: 0, generation: 0 };
+      const { generation } = await send('poll', poll);
+      await send('bootstrap', { groups: snap.config.groups, profile, generation });
+      const config = configuration.parse(await send('config'));
+      if (real) {
+        const src = new DatabaseSync(resolve(root, 'data/agent.sqlite'), { readOnly: true });
+        try {
+          for (const table of [
+            'agent_contents',
+            'agent_posts',
+            'agent_cache',
+            'runs',
+            'ai_usage',
+            'run_posts',
+            'run_sources',
+          ]) {
+            if (!src.prepare('SELECT name FROM sqlite_master WHERE name=?').get(table)) continue;
+            for (const row of src.prepare('SELECT * FROM ' + table).all()) {
+              local
+                .prepare(
+                  'INSERT INTO ' +
+                    table +
+                    ' VALUES(' +
+                    Object.keys(row)
+                      .map(() => '?')
+                      .join(',') +
+                    ')',
+                )
+                .run(...Object.values(row));
+            }
+          }
+        } finally {
+          src.close();
+        }
+        expect(local.prepare('SELECT count(*) n FROM agent_posts').get()?.n).toBe(670);
+      } else {
+        const { Store } = await import('../../worker/store.ts');
+        const store = new Store(':memory:', profile);
+        const group = config.sources[0]!.url;
+        store.put({ id: '888', group, url: group + 'posts/888/', text: 'New backend opening' });
+        store.complete(store.tasks()[0]!.key, {
+          category: 'hiring',
+          roles: snap.contents[0]!.entry.roles,
+        });
+        for (const table of ['agent_contents', 'agent_posts', 'agent_cache']) {
+          for (const row of store.db.prepare('SELECT * FROM ' + table).all())
+            local
+              .prepare(
+                'INSERT INTO ' +
+                  table +
+                  ' VALUES(' +
+                  Object.keys(row)
+                    .map(() => '?')
+                    .join(',') +
+                  ')',
+              )
+              .run(...Object.values(row));
+        }
+        store.close();
+      }
+      materialize(local, id, config);
+      await expect(
+        flush(local, id, config, async (p, b) => {
+          await send(p, b);
+          throw Error('lost ACK');
+        }),
+      ).rejects.toThrow('lost ACK');
+      const sent = await flush(local, id, config, send);
+      expect(sent).toBeGreaterThan(0);
+      materialize(local, id, config);
+      expect(await flush(local, id, config, send)).toBe(0);
+      const detail = await api('jobs/' + old);
+      expect(detail).toMatchObject({ saved: true, hidden: true, read: true, notes: 'retain' });
+      const stats = await api('overview');
+      const counts = await q(
+        'SELECT (SELECT count(*) FROM jobs WHERE snapshot=a.snapshot) roles,(SELECT count(*) FROM posts WHERE snapshot=a.snapshot) urls,(SELECT count(*) FROM post_contents WHERE snapshot=a.snapshot) contents FROM agent_ownership a WHERE user_id=?',
+        user,
+      ).first();
+      if (real) {
+        console.log('isolated D1 replay', counts, 'events', sent);
+        expect(counts).toEqual({ roles: 750, urls: 600, contents: 491 });
+        expect(stats.posts).toBe(670);
+      } else expect(Number(counts?.roles)).toBeGreaterThan(snap.stats.roles);
+      const command = { kind: 'SCAN_ALL', requestKey: crypto.randomUUID() };
+      const queued = await api('commands', command, undefined, 202);
+      expect(await api('commands', command, undefined, 202)).toEqual(queued);
+      await api('commands/' + queued.id + '/cancel', {});
+      const next = await api(
+        'commands',
+        { kind: 'MATCH_CV', target: old, requestKey: crypto.randomUUID() },
+        undefined,
+        202,
+      );
+      expect(
+        await send('poll', {
+          ...poll,
+          generation,
+          version: config.version,
+          alert: 'Codex quota threshold',
+        }),
+      ).not.toHaveProperty('command');
+      const lease = (await send('poll', { ...poll, generation, version: config.version })).command;
+      expect(lease.id).toBe(next.id);
+      await send('commands/' + lease.id + '/result', {
+        lease: lease.lease,
+        generation,
+        status: 'succeeded',
+        analysis: { score: 90, evidence: 'a', gaps: 'b', questions: 'c', recommendation: 'd' },
+      });
+      expect((await api('analysis/' + old)).score).toBe(90);
+
+      // A second, approved device stays standby and cannot write or promote over a live primary.
+      const second = await api('agent/pairings', { name: 'standby' });
+      await api('devices/pair', { code: second.code });
+      const standby = await api('agent/pairings/exchange', { secret: second.secret });
+      await api('agent/config', undefined, standby.token, 403);
+      await api('devices/' + standby.id + '/promote', {}, undefined, 409);
+      await api('commands', { ...command, kind: 'DELETE_ALL' }, undefined, 400);
+      const oldEvent = local.prepare('SELECT event_id,payload FROM sync_outbox LIMIT 1').get()!;
+      const conflict = {
+        generation,
+        version: config.version,
+        events: [
+          {
+            id: oldEvent.event_id,
+            payload: {
+              type: 'quota',
+              value: {
+                time: new Date().toISOString(),
+                primary: { resetsAt: 1, usedPercent: 15 },
+                secondary: { resetsAt: 1, usedPercent: 35 },
+              },
+            },
+          },
+        ],
+      };
+      expect(await send('events', conflict)).toMatchObject({ receipts: [{ status: 'conflict' }] });
+      if (!real) {
+        const imported = await api(
+          'jobs/import',
+          { body: 'Backend developer with Java and SQL', notes: '', url: null },
+          undefined,
+          201,
+        );
+        const manual = await api(
+          'commands',
+          { kind: 'MATCH_CV', target: imported.id, requestKey: crypto.randomUUID() },
+          undefined,
+          202,
+        );
+        const task = (await send('poll', { ...poll, generation, version: config.version })).command;
+        expect(task).toMatchObject({
+          id: manual.id,
+          detail: { body: 'Backend developer with Java and SQL' },
+        });
+        await send('commands/' + manual.id + '/result', {
+          lease: task.lease,
+          generation,
+          status: 'succeeded',
+          analysis: { score: 55, evidence: 'a', gaps: 'b', questions: 'c', recommendation: 'd' },
+        });
+        expect((await api('analysis/' + imported.id)).score).toBe(55);
+        const event = JSON.parse(String(oldEvent.payload));
+        const url = config.sources[0]!.url;
+        const quota = conflict.events[0]!.payload;
+        const run = crypto.randomUUID();
+        const post = {
+          ...event,
+          text: 'Strong new job',
+          sources: [{ url: url + 'posts/889/', group: url, firstSeenAt: new Date().toISOString(), run }],
+          roles: [{ ...event.roles[0], fit: 'strong', score: 95, location: 'Hanoi' }],
+        };
+        await send('events', {
+          generation,
+          version: config.version,
+          events: [
+            { id: 'a'.repeat(64), payload: quota },
+            { id: 'b'.repeat(64), payload: post },
+          ],
+        });
+        expect(await api('commands')).toContainEqual(
+          expect.objectContaining({ kind: 'REANALYZE_JOB', status: 'queued' }),
+        );
+        expect(await api('jobs?view=all&runId=' + run)).toMatchObject({ total: 1 });
+      }
+      await api('jobs/' + old + '/revisions', { revision: 0, body: 'New requirements' }, undefined, 201);
+      expect(await api('analysis/' + old)).toBeNull();
+      if (!real) {
+        await api('agent-settings', {
+          profile: { ...profile, years: 7 },
+          threshold: 90,
+          version: config.version,
+        });
+        await api('agent/events', conflict, token, 409);
+        const changed = configuration.parse(await send('config'));
+        expect(changed.profile.years).toBe(7);
+        await send('poll', {
+          ...poll,
+          generation,
+          version: changed.version,
+          alert: 'Facebook session expired',
+        });
+        expect(await api('commands')).toContainEqual(
+          expect.objectContaining({ kind: 'REANALYZE_JOB', status: 'failed' }),
+        );
+        expect(await api('notifications')).toContainEqual(
+          expect.objectContaining({ message: 'Facebook session expired' }),
+        );
+      }
+      await api('devices/' + id + '/revoke', {});
+      await api('devices/' + standby.id + '/promote', {});
+      const replacement = await api('agent/poll', poll, standby.token);
+      expect(replacement.generation).toBeGreaterThan(generation);
+      await api('agent/events', conflict, standby.token, 409);
+
+      await api('agent/poll', poll, token, 401);
+    } finally {
+      local.close();
+      await proxy.dispose();
+    }
+  },
+  180000,
+);

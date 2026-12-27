@@ -4,6 +4,18 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
+## Milestone 6 · Đồng bộ agent và dashboard
+
+[Ghép máy, kiểm tra đồng bộ và xử lý lỗi](docs/cloud-agent.md)
+
+Sau khi phát hành API M6, vào **Settings → Get pairing code** trên Windows, nhập mã ở **Devices** trên web rồi kiểm tra tài khoản và chọn **Confirm and sync** trên laptop. Máy chưa ghép vẫn dùng được ở chế độ local. Dùng một thư mục làm việc riêng cho mỗi tài khoản.
+
+- Quản lý nhóm ở **Sources**, kiểm tra máy chính, hồ sơ và ngưỡng quota ở **Devices**.
+- Yêu cầu quét một lần, xử lý bài chờ hoặc phân tích sâu JD. Xem tiến độ, hủy lệnh chờ và mở kết quả theo lượt ở **Activity**. Mở ứng dụng không tự quét Facebook.
+- **AI Usage** hiển thị token và quota Codex. **Notifications** hiển thị cảnh báo và kết quả. Phiên Facebook và đăng nhập Codex ở lại máy.
+
+Đối soát bằng D1 tạm trên máy với 670 bài cho 600 URL tuyển dụng, 491 nội dung duy nhất và 750 vị trí. Lần gửi lại sau mất phản hồi không tạo bản sao. Xem [cách chạy lại kiểm thử](docs/cloud-agent.md#kiểm-thử-và-phát-hành).
+
 ## Milestone 5 · Jobs Finder trên Windows
 
 [Hướng dẫn Desktop Agent](docs/desktop-agent.md) · [Cấu hình Facebook và hồ sơ](#worker-facebook-hiện-tại)
@@ -17,13 +29,13 @@ pnpm build:desktop
 
 Giữ nguyên thư mục build cạnh ứng dụng. Mở app rồi bấm **Find Jobs** để quét một lượt. **Deep scan** mở rộng phạm vi khi feed có nhiều bài cũ. Đóng cửa sổ để thu xuống tray. **Settings → Quit** thoát hẳn. Không chạy lịch nền.
 
-Agent lưu SQLite riêng và xuất `data/agent-report.json`. Lần đầu tự nhập kho JSON và cache hợp lệ. Kết quả mới ở máy cá nhân, đồng bộ D1 thuộc M6. Bản này chạy từ repo, installer thuộc M8.
+Agent lưu SQLite riêng và xuất `data/agent-report.json`. Lần đầu tự nhập kho JSON và cache hợp lệ. Chỉ agent đã ghép và có quyền primary mới đồng bộ lên D1. Bản này chạy từ repo, installer thuộc M8.
 
 ## Milestone 4 · Dashboard cá nhân
 
 [Hướng dẫn sử dụng](docs/workspace.md) · [Nhập một lần lên D1](docs/import-d1.md)
 
-Discover có Split, Table, Cards, bộ lọc và phím tắt. Lưu, ẩn, đánh dấu đã đọc, ghi chú và phản hồi theo từng vị trí. Overview tổng hợp dữ liệu, Preferences quản lý ưu tiên, Settings lưu ngôn ngữ và giao diện. Dán JD tại `/app/imports` hoặc bổ sung JD trong chi tiết. Việc phân tích lại qua agent thuộc M6.
+Discover có Split, Table, Cards, bộ lọc và phím tắt. Lưu, ẩn, đánh dấu đã đọc, ghi chú và phản hồi theo từng vị trí. Overview tổng hợp dữ liệu, Preferences quản lý ưu tiên, Settings lưu ngôn ngữ và giao diện. Dán JD tại `/app/imports` hoặc bổ sung JD trong chi tiết. Sau khi ghép máy, có thể yêu cầu agent phân tích lại.
 
 Chạy `pnpm db:import:d1` để mô phỏng trên SQLite tạm và kiểm tra chạy lặp. Muốn ghi production phải triển khai migration 0004, xác nhận chủ sở hữu, quyền chuyển dữ liệu và đúng mã snapshot theo hướng dẫn. CI không nhập dữ liệu cá nhân.
 

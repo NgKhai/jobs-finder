@@ -35,9 +35,15 @@ fn open(app: &AppHandle) {
         let _ = w.set_focus();
     }
 }
-fn dashboard() {
+fn dashboard(run: Option<&str>) {
+    let suffix = run
+        .filter(|id| id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-'))
+        .map(|id| format!("?runId={id}"))
+        .unwrap_or_default();
     let _ = Command::new("explorer.exe")
-        .arg("https://jobs-finder-production.nguyenkhai147000.workers.dev/app/discover")
+        .arg(format!(
+            "https://jobs-finder-production.nguyenkhai147000.workers.dev/app/discover{suffix}"
+        ))
         .spawn();
 }
 fn workspace() -> &'static std::path::Path {
@@ -55,7 +61,8 @@ fn agent(app: AppHandle, worker: State<'_, Agent>, action: &str) -> Result<Value
                 let _ = w.hide();
             }
         }
-        "dashboard" => dashboard(),
+        "dashboard" => dashboard(None),
+        "run_dashboard" => dashboard(worker.state.lock().unwrap()["runId"].as_str()),
         "results" => {
             let path = workspace().join("data").join("agent-report.json");
             if path.is_file() {
@@ -66,9 +73,8 @@ fn agent(app: AppHandle, worker: State<'_, Agent>, action: &str) -> Result<Value
                     .map_err(|_| "Cannot open results")?;
             }
         }
-        "start" | "login" | "deep" | "stop" | "pause" | "resume" | "check" | "quit" => {
-            worker.send(action)?
-        }
+        "pair" | "confirm" | "disconnect" | "sync" | "start" | "login" | "deep" | "stop"
+        | "pause" | "resume" | "check" | "quit" => worker.send(action)?,
         _ => return Err("Invalid action".into()),
     }
     Ok(worker.state.lock().unwrap().clone())
@@ -170,7 +176,7 @@ fn main() {
                                 let _ = w.eval("location.hash='settings'");
                             }
                         }
-                        "dashboard" => dashboard(),
+                        "dashboard" => dashboard(None),
                         "toggle" => {
                             let paused = worker.state.lock().unwrap()["phase"] == "Paused";
                             let _ = worker.send(if paused { "resume" } else { "pause" });

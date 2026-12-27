@@ -3,7 +3,7 @@
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 ## Phát hành Milestone 3
 
-Dùng [runbook M3](cloud-setup.md) cho các bước hiện hành. Deploy cần SHA được duyệt trong repository variables và environment tương ứng. Agent ghép nối thuộc M6. Việc nhập báo cáo hiện chỉ chạy local.
+Dùng [runbook M3](cloud-setup.md) cho các bước hiện hành. Deploy cần SHA được duyệt trong repository variables và environment tương ứng. Xem [kết nối agent M6](cloud-agent.md) cho quy trình sau deploy. Staging không nhận dữ liệu thật từ agent.
 
 ## Ba môi trường
 

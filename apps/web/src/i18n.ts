@@ -1,6 +1,11 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 const en = {
+  manageSources: 'Sources',
+  devices: 'Devices',
+  activity: 'Activity',
+  usage: 'AI usage',
+  notifications: 'Notifications',
   minSalary: 'Offer from (million VND)',
   overview: 'Overview',
   prefs: 'Preferences',
@@ -147,6 +152,11 @@ const en = {
   skills: 'Skills',
 };
 const vi: Record<keyof typeof en, string> = {
+  manageSources: 'Nguồn tuyển dụng',
+  devices: 'Thiết bị',
+  activity: 'Hoạt động',
+  usage: 'Sử dụng AI',
+  notifications: 'Thông báo',
   minSalary: 'Mức trả từ (triệu đồng)',
   overview: 'Tổng quan',
   prefs: 'Tiêu chí tìm việc',

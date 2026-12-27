@@ -20,6 +20,7 @@ const score = z.number().int().min(0).max(100);
 const filter = z.string().trim().min(1).max(100).optional();
 export const discoverQuery = z
   .object({
+    runId: z.uuid().optional(),
     view: z.enum(['recommended', 'all', 'needs-info', 'saved', 'hidden']).default('recommended'),
     location: filter,
     experience: filter,

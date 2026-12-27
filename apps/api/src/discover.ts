@@ -23,6 +23,12 @@ routes.get('/', async (c) => {
   const conditions = ['j.snapshot=?'];
   const values = [c.var.actor, snapshot];
   const f = result.data;
+  if (f.runId) {
+    conditions.push(
+      'EXISTS (SELECT 1 FROM run_jobs r WHERE r.user_id=?1 AND r.job_id=j.id AND r.run_id=?)',
+    );
+    values.push(f.runId);
+  }
   if (view === 'hidden') conditions.push('s.hidden=1');
   else if (view === 'saved') conditions.push('s.saved=1');
   else conditions.push('coalesce(s.hidden,0)=0');

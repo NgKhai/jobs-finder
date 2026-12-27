@@ -36,7 +36,12 @@ for (let y = 0; y < 16; y++)
 writeFileSync('src-tauri/icons/icon.ico', ico);
 
 const runtime = 'src-tauri/runtime/';
-for (const path of ['apps/worker', 'packages/local-database/src', 'node_modules/@jobs'])
+for (const path of [
+  'apps/worker',
+  'packages/local-database/src',
+  'packages/contracts/src',
+  'node_modules/@jobs',
+])
   mkdirSync(runtime + path, { recursive: true });
 for (const name of readdirSync('../worker').filter(
   (x) => (x.endsWith('.ts') && !x.includes('.test.')) || x === 'package.json',
@@ -46,6 +51,7 @@ copyFileSync(
   '../../packages/local-database/src/migrate.ts',
   runtime + 'packages/local-database/src/migrate.ts',
 );
+copyFileSync('../../packages/contracts/src/cloud.ts', runtime + 'packages/contracts/src/cloud.ts');
 cpSync('../../packages/local-database/migrations', runtime + 'packages/local-database/migrations', {
   recursive: true,
 });

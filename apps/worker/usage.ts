@@ -28,7 +28,7 @@ export function summarize(
   return { ...totals, total: totals.input + totals.output };
 }
 
-async function readQuota() {
+export async function readQuota() {
   const child = spawn('codex', ['app-server'], { windowsHide: true });
   const lines = createInterface({ input: child.stdout });
   const send = (id: number, method: string, params: unknown) => {
@@ -45,7 +45,7 @@ async function readQuota() {
       if (message.id === 1) send(2, 'account/rateLimits/read', {});
       if (message.id === 2) {
         const { primary, secondary } = message.result.rateLimits;
-        return { time: new Date(), primary, secondary };
+        return { time: new Date().toISOString(), primary, secondary };
       }
     }
     throw Error('Không đọc được quota. Kiểm tra codex login status.');

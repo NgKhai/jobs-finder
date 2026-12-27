@@ -17,6 +17,7 @@ type Device = { id: string; name: string; seen: number; status: string | null };
 type Devices = { devices: Device[]; primary: string | null; until: number };
 type RecordSource = { id: string; url: string; label: string; enabled: number; last: string | null };
 type Run = {
+  hasResults: boolean;
   id: string;
   started: number;
   trigger: string;
@@ -396,7 +397,8 @@ function ActivityPage() {
               <p className="text-xs text-subtle">{date(x.created)}</p>
             </div>
             <span>
-              {x.status} {x.result}
+              {x.status}
+              {x.result && x.result !== x.status ? ' · ' + x.result : ''}
             </span>
             {x.status === 'queued' && (
               <button
@@ -412,7 +414,7 @@ function ActivityPage() {
         ))}
       </section>
       <h2 className="font-medium">{tx('Scan history', 'Lịch sử quét')}</h2>
-      {runs.data?.map(({ id, started, summary: s, trigger, sources }) => (
+      {runs.data?.map(({ id, started, summary: s, trigger, sources, hasResults }) => (
         <details key={id} className="panel">
           <summary>
             {date(started)} · {trigger} · <b>{s.phase}</b> · {s.fresh} {tx('new', 'mới')}
@@ -427,9 +429,13 @@ function ActivityPage() {
               {x.url} · {x.reason} · +{x.fresh}
             </p>
           ))}
-          <Link className="underline" to={'/app/discover?runId=' + id}>
-            {tx('Open results', 'Xem kết quả')}
-          </Link>
+          {hasResults ? (
+            <Link className="underline" to={'/app/discover?runId=' + id}>
+              {tx('Open results', 'Xem kết quả')}
+            </Link>
+          ) : (
+            <small>{tx('No roles linked to this run', 'Chưa có vị trí liên kết với lượt này')}</small>
+          )}
         </details>
       ))}
     </>
@@ -469,7 +475,8 @@ function UsagePage() {
         {data?.rows.map((r) => (
           <div className="row border-t border-line py-3" key={r.run}>
             <span className="font-mono">
-              {r.run.slice(0, 8)} · {r.calls} {tx('calls', 'lượt')}
+              {r.run === 'null' ? tx('Direct analysis', 'Phân tích riêng') : r.run.slice(0, 8)} ·{' '}
+              {r.calls} {tx(r.calls === 1 ? 'call' : 'calls', 'lượt')}
             </span>
             <span>
               Input {r.inputs} · Cache {r.cached} · Output {r.outputs} ·{' '}

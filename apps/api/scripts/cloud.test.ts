@@ -263,6 +263,23 @@ it(
           expect.objectContaining({ kind: 'REANALYZE_JOB', status: 'queued' }),
         );
         expect(await api('jobs?view=all&runId=' + run)).toMatchObject({ total: 1 });
+        const historical = crypto.randomUUID();
+        for (const runId of [historical, run]) {
+          await q(
+            'INSERT INTO worker_runs VALUES (?,?,?,?,?)',
+            user,
+            runId,
+            id,
+            JSON.stringify({ id: runId }),
+            Date.now(),
+          ).run();
+        }
+        expect(await api('runs')).toEqual(
+          expect.arrayContaining([
+            { id: historical, hasResults: false },
+            { id: run, hasResults: true },
+          ]),
+        );
       }
       await api('jobs/' + old + '/revisions', { revision: 0, body: 'New requirements' }, undefined, 201);
       expect(await api('analysis/' + old)).toBeNull();

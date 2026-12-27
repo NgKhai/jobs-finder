@@ -562,10 +562,10 @@ browser.get('/runs', async (c) =>
   c.json(
     (
       await stmt(c.env.DB)(
-        'SELECT record FROM worker_runs WHERE user_id=? ORDER BY started DESC LIMIT 50',
+        'SELECT record, EXISTS(SELECT 1 FROM run_jobs j WHERE j.user_id=r.user_id AND j.run_id=r.id) AS linked FROM worker_runs r WHERE user_id=? ORDER BY started DESC LIMIT 50',
         actor(c),
       ).all()
-    ).results.map((x) => JSON.parse(String(x.record))),
+    ).results.map((x) => ({ ...JSON.parse(String(x.record)), hasResults: Boolean(x.linked) })),
   ),
 );
 browser.get('/runs/:id', async (c) => {

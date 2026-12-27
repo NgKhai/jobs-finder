@@ -39,3 +39,43 @@ test('pair a fixture laptop, queue, cancel, manage source and revoke', async ({ 
     (await request.get(endpoint + 'config', { headers: { Authorization: 'Bearer ' + token } })).status(),
   ).toBe(401);
 });
+
+test('display standalone usage, command results and historical runs', async ({ page }) => {
+  const data = {
+    id: 'fixture',
+    started: 1,
+    trigger: 'desktop',
+    sources: [],
+    summary: { phase: 'Completed', tokens: 0, fresh: 1, seen: 1, known: 0, duplicate: 0, roles: 1 },
+  };
+  await page.route('**/api/v1/runs', (route) =>
+    route.fulfill({
+      json: [
+        { ...data, hasResults: false },
+        { ...data, id: 'linked', hasResults: true },
+      ],
+    }),
+  );
+  await page.route('**/api/v1/commands', (route) =>
+    route.fulfill({
+      json: [{ id: 'done', kind: 'MATCH_CV', created: 1, status: 'succeeded', result: 'succeeded' }],
+    }),
+  );
+  await page.route('**/api/v1/usage', (route) =>
+    route.fulfill({
+      json: {
+        quota: null,
+        rows: [{ run: 'null', inputs: 10, outputs: 1, calls: 1, missing: 0, cached: 0 }],
+      },
+    }),
+  );
+  await page.goto('/app/activity');
+  await expect(page.getByText('succeeded', { exact: true })).toBeVisible();
+  await expect(page.locator('details')).toHaveCount(2);
+  await page.locator('summary').first().click();
+  await expect(page.getByText('No roles linked to this run')).toBeVisible();
+  await expect(page.locator('details a')).toHaveCount(1);
+  await expect(page.locator('details a')).toHaveAttribute('href', '/app/discover?runId=linked');
+  await page.goto('/app/usage');
+  await expect(page.getByText('Direct analysis · 1 call')).toBeVisible();
+});

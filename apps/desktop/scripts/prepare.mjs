@@ -1,5 +1,8 @@
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, realpathSync, readdirSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { mkdtempSync, rmdirSync } from 'node:fs';
 if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('Windows x64 required');
 mkdirSync('src-tauri/binaries', { recursive: true });
 mkdirSync('src-tauri/icons', { recursive: true });
@@ -31,3 +34,56 @@ for (let y = 0; y < 16; y++)
     ico.writeUInt32LE(ink ? 0xffffffff : 0xff181818, 62 + (y * 16 + x) * 4);
   }
 writeFileSync('src-tauri/icons/icon.ico', ico);
+
+const runtime = 'src-tauri/runtime/';
+for (const path of ['apps/worker', 'packages/local-database/src', 'node_modules/@jobs'])
+  mkdirSync(runtime + path, { recursive: true });
+for (const name of readdirSync('../worker').filter(
+  (x) => (x.endsWith('.ts') && !x.includes('.test.')) || x === 'package.json',
+))
+  copyFileSync('../worker/' + name, runtime + 'apps/worker/' + name);
+copyFileSync(
+  '../../packages/local-database/src/migrate.ts',
+  runtime + 'packages/local-database/src/migrate.ts',
+);
+cpSync('../../packages/local-database/migrations', runtime + 'packages/local-database/migrations', {
+  recursive: true,
+});
+for (const name of ['zod', 'playwright-core', '@jobs/prompts']) {
+  const dir = realpathSync('../worker/node_modules/' + name);
+  cpSync(dir, runtime + 'node_modules/' + name, {
+    recursive: true,
+    filter: (path) => !path.slice(dir.length).includes('node_modules'),
+  });
+}
+// Exercise the copied sidecar outside the workspace, with no profile or Codex on PATH.
+const scratch = mkdtempSync(resolve(tmpdir(), 'jobs-probe-'));
+try {
+  const output = execFileSync(resolve(path), [resolve(runtime, 'apps/worker/sidecar.ts')], {
+    cwd: scratch,
+    env: { SystemRoot: process.env.SystemRoot, PATH: '' },
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 30000,
+    input:
+      [
+        { version: 1, requestId: 1, action: 'start', shell: 'invalid' },
+        { version: 1, requestId: 2, action: 'status' },
+        { version: 1, requestId: 3, action: 'quit' },
+      ]
+        .map((x) => JSON.stringify(x))
+        .join('\n') + '\n',
+  });
+  const events = output
+    .trim()
+    .split('\n')
+    .map((x) => JSON.parse(x));
+  if (
+    events.length !== 2 ||
+    events[1].requestId !== 2 ||
+    events.some((x) => x.busy || x.phase !== 'Idle' || x.version !== 1)
+  )
+    throw Error('Sidecar protocol failed');
+} finally {
+  rmdirSync(scratch);
+}

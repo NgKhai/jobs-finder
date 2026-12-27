@@ -4,7 +4,7 @@
 
 Chạy từ root monorepo để dùng đúng `groups.json` và `data/`. Xem [Foundation](foundation.md) để cài pnpm và chạy website demo độc lập.
 
-## Cấu hình và vòng lặp
+## Cấu hình một lượt quét
 
 Chỉ chạy một tiến trình dùng hồ sơ Edge tại một thời điểm. Khi phiên hết hạn, chạy lại bước đăng nhập.
 
@@ -13,9 +13,9 @@ Chỉ chạy một tiến trình dùng hồ sơ Edge tại một thời điểm.
 | `groups` | Danh sách URL nhóm Facebook |
 | `scrolls` | Số lần cuộn tối đa mỗi nhóm, từ 0 đến 500 |
 | `postsPerGroup` | Số ID riêng biệt cần đọc mỗi nhóm trong một lượt, kể cả bài đã lưu. Đặt 0 để chỉ giới hạn số lần cuộn |
-| `intervalMinutes` | Số phút nghỉ sau mỗi lượt, từ 1 đến 1440 |
+| `intervalMinutes` | Giữ giá trị 1–1440 để tương thích tệp cũ. Không lập lịch. |
 
-`pnpm run scan` mở Edge, đọc lần lượt các nhóm rồi phân tích. `pnpm start` thực hiện cùng quy trình, nghỉ đủ `intervalMinutes` **sau khi** hoàn tất và đọc lại `groups.json` trước lượt tiếp theo. Thời gian giữa hai lần bắt đầu bao gồm cả thời gian xử lý.
+[Desktop Agent](desktop-agent.md) và `pnpm run agent` dùng SQLite. Giới hạn quét tăng dần vẫn áp dụng khi `postsPerGroup` bằng 0. `pnpm run scan` và `pnpm start` mở Edge, quét một lần rồi phân tích kho JSON. Các lệnh phân tích và quota bên dưới dành cho luồng JSON.
 
 ## Hồ sơ ứng viên
 
@@ -25,7 +25,7 @@ Chỉ chạy một tiến trình dùng hồ sơ Edge tại một thời điểm.
 - `targets` mô tả các vị trí muốn tìm, địa điểm và yêu cầu phù hợp.
 - `avoid` mô tả các vị trí cần hạ ưu tiên.
 
-Phân biệt kỹ năng đã dùng trong công việc và kỹ năng từ dự án cá nhân. Thứ tự nhóm nghề và ưu tiên TP.HCM nằm trong [codex.js](../apps/worker/codex.js). Chỉ đổi hồ sơ sẽ không thay đổi thứ tự nhóm này.
+Phân biệt kỹ năng đã dùng trong công việc và kỹ năng từ dự án cá nhân. Thứ tự nhóm nghề và ưu tiên TP.HCM nằm trong [codex.ts](../apps/worker/codex.ts). Chỉ đổi hồ sơ sẽ không thay đổi thứ tự nhóm này.
 
 ## Dữ liệu và chi phí
 
@@ -43,6 +43,7 @@ Chạy `pnpm run usage:codex` trước và sau phân tích. So sánh hai mốc c
 |---|---|
 | `groups.json`, `data/profile.json` | Cấu hình nhóm và thông tin ứng viên |
 | `data/edge/` | Phiên đăng nhập Facebook riêng của worker |
+| `data/agent.sqlite`, `data/agent-report.json` | Kho vận hành M5 và báo cáo đã phân tích. Thoát agent trước khi sao lưu. |
 | `data/posts/` | Nguồn để phân tích lại mà không cần quét Facebook |
 | `data/codex-cache/` | Kết quả từng nội dung. Xóa cache có thể làm phát sinh lượt gọi Codex mới. |
 | `data/analysis-codex.json` | Báo cáo đầy đủ gần nhất. Chạy thử với `--pilot` ghi riêng vào `data/pilot-codex.json`. |

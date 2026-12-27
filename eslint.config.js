@@ -10,6 +10,7 @@ export default [
       'data/**',
       '**/target/**',
       '**/gen/**',
+      'apps/desktop/src-tauri/runtime/**',
       '**/test-results/**',
       '**/playwright-report/**',
     ],

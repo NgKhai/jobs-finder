@@ -11,8 +11,10 @@
     "windows": [
       {
         "title": "Jobs Finder",
-        "width": 410,
-        "height": 300
+        "width": 540,
+        "minWidth": 410,
+        "minHeight": 520,
+        "height": 714
       }
     ],
     "security": {
@@ -20,6 +22,7 @@
     }
   },
   "bundle": {
+    "resources": ["runtime/"],
     "active": false,
     "externalBin": ["binaries/jobs-node"],
     "icon": ["icons/icon.ico"]

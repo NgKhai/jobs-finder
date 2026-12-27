@@ -8,7 +8,10 @@ data/
 pnpm-lock.yaml
 *.md
 groups.json
-apps/worker/
+apps/worker/analysis.test.js
+apps/worker/collector.test.js
+apps/worker/codex.test.js
+apps/desktop/src-tauri/runtime/
 packages/prompts/
 playwright-report/
 test-results/

@@ -7,7 +7,7 @@ childProcess.spawn = () => {
   throw Error('Cache miss: blocked external process');
 };
 syncBuiltinESMExports();
-const { analyze } = await import('../apps/worker/analysis.js');
+const { analyze } = await import('../apps/worker/analysis.ts');
 const load = async (name) => JSON.parse(await readFile('data/' + name, 'utf8'));
 const original = await load('analysis-codex.json');
 const files = (await readdir('data/posts')).filter((file) => /^post-.*\.json$/.test(file)).sort();

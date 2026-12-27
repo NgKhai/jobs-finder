@@ -1,21 +1,178 @@
 import { createRoot } from 'react-dom/client';
 import { invoke } from '@tauri-apps/api/core';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import type { Status } from '../../worker/protocol.ts';
+import './style.css';
 function Agent() {
-  const [status, setStatus] = useState('Ready for runtime check');
+  const [s, set] = useState<Status>();
+  const [deep, setDeep] = useState(false);
+  const [error, setError] = useState('');
+  const [settings, show] = useState(location.hash === '#settings');
+  async function act(action: string) {
+    try {
+      set(await invoke<Status>('agent', { action }));
+      setError('');
+    } catch {
+      setError('Cannot reach the worker. Quit and reopen Jobs Finder.');
+    }
+  }
+  useEffect(() => {
+    const poll = () => void act('status');
+    poll();
+    const timer = setInterval(poll, 600);
+    const change = () => show(location.hash === '#settings');
+    window.addEventListener('hashchange', change);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('hashchange', change);
+    };
+  }, []);
+  const ready = s?.ready;
+  const busy = s?.busy,
+    paused = s?.phase === 'Paused';
+  const canRun = ready?.edge && ready.codex && ready.profile && ready.total > 0;
+  const stats = [
+    ['Encountered', s?.seen],
+    ['Known', s?.known],
+    ['Duplicates', s?.duplicate],
+    ['New content', s?.fresh],
+    ['Analyzed', s?.analyzed],
+    ['Pending', s?.pending],
+  ];
+  const checks = [
+    ['Edge', ready?.edge],
+    ['Facebook profile', ready?.profile],
+    ['Codex CLI', ready?.codex],
+    ['Sources · ' + (ready?.total ?? 0), !!ready?.total],
+  ] as const;
   return (
-    <main style={{ fontFamily: 'system-ui', padding: 20 }}>
-      <h2>Jobs Finder</h2>
-      <p role="status">{status}</p>
-      <button
-        onClick={() =>
-          void invoke<string>('check_runtime')
-            .then((v) => setStatus('Node ' + v))
-            .catch(() => setStatus('Runtime unavailable'))
-        }
-      >
-        Check Node sidecar
-      </button>
+    <main>
+      <header>
+        <div className="mark">J</div>
+        <strong>Jobs Finder</strong>
+        <span className="badge">LOCAL</span>
+        <button className="link" onClick={() => (location.hash = settings ? '' : 'settings')}>
+          {settings ? '← Back' : 'Settings'}
+        </button>
+      </header>
+      <section className="hero">
+        <small>WINDOWS AGENT</small>
+        <h1 aria-live="polite">
+          {!s
+            ? 'Connecting…'
+            : s.phase === 'Idle'
+              ? canRun
+                ? 'Ready to find jobs'
+                : 'Setup required'
+              : s.phase}
+        </h1>
+        <div className="checks">
+          {checks.map(([label, ok]) => (
+            <span key={label} className={ok ? 'ok' : ''}>
+              {label}
+            </span>
+          ))}
+        </div>
+        {error || s?.issue ? <p role="alert">{error || s?.issue}</p> : null}
+        {s?.phase === 'Waiting for login' ? (
+          <p>Sign in manually and close the dedicated Edge window.</p>
+        ) : null}
+        {s && busy ? (
+          <>
+            <p>
+              Group {s.group} of {s.total} · {s.active} in analysis
+            </p>
+            <progress max={s.total || 1} value={s.reasons.length} />
+            <div className="actions">
+              <button
+                disabled={!['Collecting', 'Draining', 'Paused'].includes(s.phase)}
+                onClick={() => act(paused ? 'resume' : 'pause')}
+              >
+                {paused ? 'Resume' : 'Pause'}
+              </button>
+              <button onClick={() => act('stop')}>Stop</button>
+              <button onClick={() => act('background')}>Run in background</button>
+            </div>
+          </>
+        ) : (
+          <div className="actions">
+            <button className="primary" disabled={!canRun} onClick={() => act(deep ? 'deep' : 'start')}>
+              Find Jobs →
+            </button>
+            <label>
+              <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> Deep
+              scan
+            </label>
+          </div>
+        )}
+      </section>
+      {settings || (!busy && (!canRun || s?.phase === 'Needs login')) ? (
+        <section>
+          <h2>Local setup</h2>
+          <p>
+            Use groups.json and data/profile.json in the project. Sign in with the dedicated Edge window.
+            Facebook checks the session during a scan.
+          </p>
+          <p>
+            Sign in using <code>codex login</code>. Scans send redacted job text and profile fields to
+            Codex.
+          </p>
+          <div className="actions">
+            <button disabled={busy} onClick={() => act('login')}>
+              Facebook login
+            </button>
+            <button disabled={busy} onClick={() => act('check')}>
+              Check again
+            </button>
+            <button onClick={() => act('quit')}>Quit</button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <section>
+            <h2>Scan summary</h2>
+            <div className="stats">
+              {stats.map(([name, n]) => (
+                <div key={name}>
+                  <b>{n ?? 0}</b>
+                  {name}
+                </div>
+              ))}
+            </div>
+            <p>
+              {s?.roles ?? 0} roles · {s?.matches ?? 0} strong / review ·{' '}
+              {(s?.tokens ?? 0).toLocaleString()} tokens
+            </p>
+            {s?.reasons?.map((r, i) => (
+              <span className="reason" key={i}>
+                #{i + 1} {r}{' '}
+              </span>
+            ))}
+          </section>
+          <section>
+            <h2>Recent scans</h2>
+            {!s?.recent?.length ? (
+              <p>Start a scan to see your history.</p>
+            ) : (
+              s.recent.map((r) => (
+                <div key={r.started} className="row">
+                  <span>{new Date(r.started).toLocaleString()}</span>
+                  <strong>{r.status}</strong>
+                  <span>+{r.fresh}</span>
+                </div>
+              ))
+            )}
+          </section>
+        </>
+      )}
+      <footer>
+        <button disabled={!s?.recent?.length} onClick={() => act('results')}>
+          Show local report
+        </button>
+        <button className="link" onClick={() => act('dashboard')}>
+          Cloud dashboard ↗
+        </button>
+      </footer>
     </main>
   );
 }

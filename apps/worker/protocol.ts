@@ -21,6 +21,15 @@ export function initial() {
 }
 export type Progress = ReturnType<typeof initial>;
 export type Status = Progress & {
+  cloud: {
+    status: string;
+    account: string;
+    code: string;
+    confirm: boolean;
+    linked: boolean;
+    queued: number;
+    syncing: boolean;
+  };
   version: 1;
   requestId: number;
   busy: boolean;

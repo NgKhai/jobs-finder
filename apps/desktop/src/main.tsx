@@ -27,10 +27,11 @@ function Agent() {
       window.removeEventListener('hashchange', change);
     };
   }, []);
+  const link = s?.cloud;
   const ready = s?.ready;
   const busy = s?.busy,
     paused = s?.phase === 'Paused';
-  const canRun = ready?.edge && ready.codex && ready.profile && ready.total > 0;
+  const canRun = ready?.edge && ready.codex && ready.profile && (ready.total > 0 || !!link?.linked);
   const stats = [
     ['Encountered', s?.seen],
     ['Known', s?.known],
@@ -50,7 +51,9 @@ function Agent() {
       <header>
         <div className="mark">J</div>
         <strong>Jobs Finder</strong>
-        <span className="badge">LOCAL</span>
+        <span className="badge">
+          {link?.linked ? (link.syncing ? 'Syncing' : link.status) : 'LOCAL'}
+        </span>
         <button className="link" onClick={() => (location.hash = settings ? '' : 'settings')}>
           {settings ? '← Back' : 'Settings'}
         </button>
@@ -96,7 +99,18 @@ function Agent() {
           </>
         ) : (
           <div className="actions">
-            <button className="primary" disabled={!canRun} onClick={() => act(deep ? 'deep' : 'start')}>
+            <button
+              className="primary"
+              disabled={
+                !canRun ||
+                !!(
+                  link?.linked &&
+                  link.status !== 'Primary online' &&
+                  !link.status.startsWith('Offline')
+                )
+              }
+              onClick={() => act(deep ? 'deep' : 'start')}
+            >
               Find Jobs →
             </button>
             <label>
@@ -108,6 +122,36 @@ function Agent() {
       </section>
       {settings || (!busy && (!canRun || s?.phase === 'Needs login')) ? (
         <section>
+          <h2>Connect account</h2>
+          <p>
+            {link?.status} · {link?.account || 'Use Devices on your dashboard'}
+          </p>
+          {link?.code ? <h1>{link.code}</h1> : null}
+          <div className="actions">
+            {link?.linked ? (
+              <button disabled={link.syncing} onClick={() => act('sync')}>
+                Sync now · {link.queued}
+              </button>
+            ) : link?.confirm ? (
+              <>
+                <p>
+                  Confirm this account to share your local profile, groups, job listings and usage. Keep
+                  this workspace for one account only.
+                </p>
+                <button className="primary" onClick={() => act('confirm')}>
+                  Confirm and sync
+                </button>
+              </>
+            ) : !link?.code ? (
+              <button onClick={() => act('pair')}>Get pairing code</button>
+            ) : null}
+            {link?.linked || link?.code || link?.confirm ? (
+              <button disabled={busy || link.syncing} onClick={() => act('disconnect')}>
+                {link.linked ? 'Forget locally' : 'Cancel'}
+              </button>
+            ) : null}
+          </div>
+          <hr />
           <h2>Local setup</h2>
           <p>
             Use groups.json and data/profile.json in the project. Sign in with the dedicated Edge window.
@@ -169,6 +213,11 @@ function Agent() {
         <button disabled={!s?.recent?.length} onClick={() => act('results')}>
           Show local report
         </button>
+        {link?.linked && s?.runId && !busy && (
+          <button className="link" onClick={() => act('run_dashboard')}>
+            View run on dashboard ↗
+          </button>
+        )}
         <button className="link" onClick={() => act('dashboard')}>
           Cloud dashboard ↗
         </button>

@@ -17,7 +17,10 @@ type Bindings = {
   ASSETS?: Fetcher;
 };
 export type Head = { scope: 'local' | 'fixture' | 'private'; snapshot: string };
-export type Env = { Bindings: Bindings; Variables: { requestId: string; head: Head; actor: string } };
+export type Env = {
+  Bindings: Bindings;
+  Variables: { requestId: string; head: Head; actor: string; agent: import('./events').Agent };
+};
 type RequestContext = Context<Env>;
 const callback = '/api/v1/auth/google/callback';
 const cookie = '__Host-jobs';
@@ -63,7 +66,7 @@ export function local(c: RequestContext) {
     ['localhost', '127.0.0.1', '[::1]'].includes(new URL(c.req.url).hostname)
   );
 }
-function configured(c: RequestContext) {
+export function configured(c: RequestContext) {
   const e = c.env;
   return (
     (e?.STAGE === 'staging' || e?.STAGE === 'production') &&
@@ -74,7 +77,7 @@ function configured(c: RequestContext) {
     e.OWNER_EMAIL?.trim()
   );
 }
-function allowed(env: Bindings, email: string) {
+export function allowed(env: Bindings, email: string) {
   const extra: unknown = JSON.parse(env.INVITED_EMAILS || '[]');
   return (
     env.OWNER_EMAIL?.trim().toLowerCase() === email ||

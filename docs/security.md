@@ -1,5 +1,7 @@
 # Bảo mật và quyền riêng tư
 
+Xem [hướng dẫn M6](cloud-agent.md) để tra cứu hành vi đã triển khai, giới hạn, API và kiểm thử. Chương này bao gồm cả kế hoạch dài hạn.
+
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 [Đăng nhập M3](cloud-setup.md) dùng Google OpenID Connect, PKCE, cookie host-only và session D1. Xem [migration quyền truy cập](../packages/database/migrations/0003_access.sql) và [kiểm thử ranh giới tài khoản](../apps/api/scripts/access.test.ts). Agent và pairing thuộc các mốc sau.
 

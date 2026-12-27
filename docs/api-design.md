@@ -1,5 +1,7 @@
 # Hợp đồng HTTP dự kiến
 
+Xem [hướng dẫn M6](cloud-agent.md) để tra cứu hành vi đã triển khai, giới hạn, API và kiểm thử. Chương này bao gồm cả kế hoạch dài hạn.
+
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 Đã có [health và danh sách demo](foundation.md) cùng [danh sách và chi tiết Discover local](discover.md). Các endpoint và tham số mở rộng bên dưới là hợp đồng dự kiến.
 

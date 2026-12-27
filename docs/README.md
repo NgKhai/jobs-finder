@@ -14,6 +14,8 @@
 
 **Milestone 5** · [Agent Windows](desktop-agent.md) chạy Tauri, Edge và Codex CLI theo yêu cầu, giữ tiến độ trong SQLite local.
 
+**Milestone 6** · [Kết nối cloud](cloud-agent.md) hướng dẫn ghép máy, nguồn, lệnh, đồng bộ D1, quota, phân tích sâu và kiểm thử 670 bài.
+
 ## Đọc theo công việc
 
 | Cần quyết định hoặc triển khai | Tài liệu |

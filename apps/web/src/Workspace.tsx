@@ -1,3 +1,4 @@
+import { Analysis, AgentHeader, CloudPage, cloudPages } from './Cloud';
 import { useState, useEffect, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -285,12 +286,11 @@ function Imports({ account }: { account: string }) {
               <details className="panel" key={x.id}>
                 <summary className="cursor-pointer">
                   <span className="font-medium">{x.body.slice(0, 90)}</span>
-                  <small className="block mt-2 text-subtle">
-                    {x.created_at} UTC · {t('pending')}
-                  </small>
+                  <small className="block mt-2 text-subtle">{x.created_at} UTC</small>
                 </summary>
                 <p className="my-4 whitespace-pre-wrap">{x.body}</p>
                 <p>{x.notes}</p>
+                <Analysis id={x.id} />
                 {x.url && (
                   <a className="underline" href={x.url} target="_blank" rel="noreferrer">
                     {t('source')}
@@ -309,6 +309,7 @@ const pages = [
   ['discover', Compass],
   ['saved', Bookmark],
   ['imports', FilePlus2],
+  ...cloudPages,
   ['preferences', SlidersHorizontal],
   ['settings', Settings2],
 ] as const;
@@ -352,6 +353,7 @@ export function Workspace({ account, logout }: { account: string; logout: ReactN
             Jobs Finder
           </Link>
           <div className="flex flex-wrap items-center gap-3">
+            <AgentHeader />
             <Globe size={15} />
             <select
               aria-label={t('language')}
@@ -388,7 +390,7 @@ export function Workspace({ account, logout }: { account: string; logout: ReactN
               to={'/app/' + route}
             >
               <Icon size={16} />
-              {t(route === 'preferences' ? 'prefs' : route)}
+              {t(route === 'sources' ? 'manageSources' : route === 'preferences' ? 'prefs' : route)}
             </NavLink>
           ))}
           <Link className="primary whitespace-nowrap mt-0 lg:mt-5 lg:w-full" to="/app/imports">
@@ -397,7 +399,9 @@ export function Workspace({ account, logout }: { account: string; logout: ReactN
           </Link>
         </aside>
         <main className="min-w-0 px-4 py-5 lg:px-7 lg:py-7">
-          {page === 'overview' ? (
+          {cloudPages.some(([key]) => key === page) ? (
+            <CloudPage page={page} />
+          ) : page === 'overview' ? (
             <Overview account={account} />
           ) : page === 'preferences' ? (
             <PreferencesPage account={account} />

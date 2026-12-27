@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
@@ -111,16 +112,16 @@ export function reconcile(posts: Post[], groups: string[], report: Report) {
   };
 }
 
-export function readSnapshot(scope: 'fixture' | 'local') {
+export function readSnapshot(scope: 'fixture' | 'local', root = '.') {
   const manifest: Record<string, string> = {};
   function read(file: string) {
-    const raw = readFileSync(file, 'utf8');
+    const raw = readFileSync(join(root, file), 'utf8');
     manifest[file] = hash(raw);
     return raw.replace(/^\uFEFF/, '');
   }
   const json = (file: string): unknown => JSON.parse(read(file));
   const lines = (file: string): unknown[] =>
-    existsSync(file)
+    existsSync(join(root, file))
       ? read(file)
           .split(/\r?\n/)
           .filter(Boolean)
@@ -131,7 +132,7 @@ export function readSnapshot(scope: 'fixture' | 'local') {
   const profile = demo ? null : profileSchema.parse(json('data/profile.json'));
   const posts =
     demo?.posts ??
-    readdirSync('data/posts')
+    readdirSync(join(root, 'data/posts'))
       .filter((n) => /^post-.*\.json$/.test(n))
       .sort()
       .map((n) => {
@@ -146,7 +147,7 @@ export function readSnapshot(scope: 'fixture' | 'local') {
     for (const { entry } of contents) {
       const key = cacheKey(entry.text, profile);
       const path = 'data/codex-cache/' + key + '.json';
-      if (!existsSync(path)) continue;
+      if (!existsSync(join(root, path))) continue;
       const result = json(path);
       if (isDeepStrictEqual(result, { category: entry.category, roles: entry.roles }))
         cache.set(key, JSON.stringify(result));

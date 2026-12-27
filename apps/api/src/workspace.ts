@@ -57,6 +57,11 @@ export const protect: MiddlewareHandler<Env> = async (c, next) => {
     c.set('head', head ?? { scope: 'private', snapshot: '0'.repeat(64) });
     c.set('actor', user.id);
   }
+  const live = await db
+    .prepare('SELECT snapshot FROM agent_ownership WHERE user_id=?')
+    .bind(c.var.actor)
+    .first<string>('snapshot');
+  if (live) c.set('head', { ...c.var.head, snapshot: live });
   return next();
 };
 const app = new Hono<Env>();

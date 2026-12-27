@@ -29,4 +29,4 @@ Thay cả phần trong dấu ngoặc nhọn bằng mã từ bước 1. Mã thay 
 
 Nếu mất kết nối khi nạp các bảng dữ liệu, giữ nguyên đầu vào, kiểm tra chủ sở hữu rồi chạy lại cùng mã. Các khóa duy nhất ngăn chèn lặp. Nếu mất kết nối giữa lúc tạo snapshot và ghi import_batches, lệnh dừng với UNCLAIMED_OR_OTHER_OWNER. Kiểm tra trực tiếp hai bảng cùng user_snapshots trước khi khôi phục bằng mốc D1 đã ghi. Không tự gán dữ liệu chưa rõ chủ sở hữu.
 
-Nếu cần ngừng hiển thị ngay, trong D1 Console của production kiểm tra đúng cặp ID rồi đặt active về 0 cho đúng bản ghi trong user_snapshots. Việc này chỉ ngừng hiển thị. Nếu cần phục hồi dữ liệu, dừng ghi và đánh giá toàn bộ thay đổi từ thời điểm backup theo runbook. Việc đồng bộ thường xuyên và nhập bổ sung thuộc M6.
+Nếu cần ngừng hiển thị ngay, trong D1 Console của production kiểm tra đúng cặp ID rồi đặt active về 0 cho đúng bản ghi trong user_snapshots. Việc này chỉ ngừng hiển thị. Nếu cần phục hồi dữ liệu, dừng ghi và đánh giá toàn bộ thay đổi từ thời điểm backup theo runbook. Sau khi ghép agent, dùng [đồng bộ M6](cloud-agent.md). Vô hiệu hóa snapshot M4 không ẩn bản làm việc M6.

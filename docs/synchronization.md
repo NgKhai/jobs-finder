@@ -1,5 +1,7 @@
 # Đồng bộ, ghép thiết bị và xử lý gián đoạn
 
+Xem [hướng dẫn M6](cloud-agent.md) để tra cứu hành vi đã triển khai, giới hạn, API và kiểm thử. Chương này bao gồm cả kế hoạch dài hạn.
+
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 ## Nguồn dữ liệu chính
 

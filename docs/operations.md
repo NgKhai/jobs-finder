@@ -1,5 +1,7 @@
 # Vận hành worker
 
+Xem [hướng dẫn M6](cloud-agent.md) để tra cứu hành vi đã triển khai, giới hạn, API và kiểm thử. Chương này bao gồm cả kế hoạch dài hạn.
+
 [Quay lại README](../README.md) · [Xếp hạng](matching.md)
 
 Chạy từ root monorepo để dùng đúng `groups.json` và `data/`. Xem [Foundation](foundation.md) để cài pnpm và chạy website demo độc lập.

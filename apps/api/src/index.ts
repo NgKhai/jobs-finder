@@ -74,7 +74,7 @@ app.get('*', async (c) => {
   if (path === '/api' || path.startsWith('/api/') || !c.env?.ASSETS) return c.notFound();
   const url = new URL(c.req.url);
   if (url.origin !== c.env.APP_ORIGIN) return c.notFound();
-  if (path === '/' || path === '/app' || path.startsWith('/app/')) {
+  if (path === '/app' || path.startsWith('/app/')) {
     c.header('Cache-Control', 'private, no-store');
     if (!(await identity(c))) return c.redirect('/login');
   }

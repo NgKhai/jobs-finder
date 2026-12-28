@@ -69,7 +69,12 @@ test('display standalone usage, command results and historical runs', async ({ p
       },
     }),
   );
-  await page.goto('/app/activity');
+  // Wait for the authenticated workspace to request its fixture before timing the render.
+  const [commands] = await Promise.all([
+    page.waitForResponse('**/api/v1/commands'),
+    page.goto('/app/activity'),
+  ]);
+  expect(commands.ok()).toBeTruthy();
   await expect(page.getByText('succeeded', { exact: true })).toBeVisible();
   await expect(page.locator('details')).toHaveCount(2);
   await page.locator('summary').first().click();

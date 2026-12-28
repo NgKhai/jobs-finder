@@ -21,7 +21,7 @@ Lượt đầu tạo `data/agent.sqlite` bằng [migration local](../packages/lo
 - **Pause** ngừng cấp việc mới, batch đang chạy vẫn có thể hoàn tất. **Stop** hủy lượt, **Quit** đóng sidecar. Khi khởi động lại, bấm Find Jobs để khôi phục việc chưa hoàn tất và đọc lại feed từ đầu dựa vào ID đã lưu. Không tiếp tục từ tọa độ cuộn cũ.
 - Sao lưu khi đã Quit. Giữ bản sao riêng của SQLite cùng tệp WAL nếu có, cấu hình, hồ sơ và cache. Khi cần quay lui, đóng app, giữ nguyên kho M5, chuyển về bản trước và dùng lại kho JSON. Không tự đưa dữ liệu mới từ SQLite vào JSON cũ hay D1.
 
-Máy chưa ghép chạy local. Xem [M6](cloud-agent.md) để kết nối dashboard, cấp quyền primary, gửi lệnh và đồng bộ kết quả. Installer thuộc M8. Các phần dưới mô tả cả đích tích hợp.
+Máy chưa ghép chạy local. Xem [M6](cloud-agent.md) để kết nối dashboard, cấp quyền primary, gửi lệnh và đồng bộ kết quả. Xem [M8](release.md) để cài Windows x64 hoặc dùng lại kho từ repo. Các phần dưới mô tả cả đích tích hợp.
 
 ## Hành vi người dùng
 

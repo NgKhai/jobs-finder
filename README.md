@@ -4,6 +4,15 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
+## Milestone 8 · Phát hành Windows x64 và demo
+
+[Hướng dẫn cài đặt, backup và rollback](docs/release.md) · [Ghi chú 1.0.0](docs/release-notes.md) · [GitHub Releases](https://github.com/NgKhai/jobs-finder/releases)
+
+- Trang chủ ở `/`, đăng nhập ở `/login`, dashboard ở `/app/discover`. Vào `/demo` để thử lọc việc, xem CV mẫu, lưu tin, đổi trạng thái đơn và Reset demo. Không dùng tài khoản thật trong demo.
+- Trên Windows x64, chạy `pnpm installer` sau khi chuẩn bị [toolchain](docs/desktop-agent.md). Bộ cài NSIS nằm trong `apps/desktop/src-tauri/target/release/bundle/nsis/`. Có Node đi kèm. Cần Edge, WebView2 và Codex CLI đã đăng nhập.
+- Bản cài dùng thư mục riêng trong LocalAppData. Nếu đã có dữ liệu từ repo, xem hướng dẫn workspace.txt trước khi quét để dùng lại SQLite và phiên Edge. Quit ứng dụng trước khi sao lưu hoặc cập nhật.
+- Workflow [Windows x64](.github/workflows/windows.yml) kiểm tra bản cài và tạo artifact. Chỉ đẩy tag v1.0.0 khi đã duyệt release. Deploy web vẫn qua workflow riêng.
+
 ## Milestone 7 · CV và đơn ứng tuyển
 
 [Quản lý CV, tệp PDF và đơn ứng tuyển](docs/resumes-applications.md)
@@ -39,7 +48,7 @@ pnpm build:desktop
 
 Giữ nguyên thư mục build cạnh ứng dụng. Mở app rồi bấm **Find Jobs** để quét một lượt. **Deep scan** mở rộng phạm vi khi feed có nhiều bài cũ. Đóng cửa sổ để thu xuống tray. **Settings → Quit** thoát hẳn. Không chạy lịch nền.
 
-Agent lưu SQLite riêng và xuất `data/agent-report.json`. Lần đầu tự nhập kho JSON và cache hợp lệ. Chỉ agent đã ghép và có quyền primary mới đồng bộ lên D1. Bản này chạy từ repo, installer thuộc M8.
+Agent lưu SQLite riêng và xuất `data/agent-report.json`. Lần đầu tự nhập kho JSON và cache hợp lệ. Chỉ agent đã ghép và có quyền primary mới đồng bộ lên D1. Có thể chạy từ repo hoặc dùng [bộ cài M8](docs/release.md).
 
 ## Milestone 4 · Dashboard cá nhân
 

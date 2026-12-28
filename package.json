@@ -7,6 +7,7 @@
     "node": ">=24.13.0 <25"
   },
   "scripts": {
+    "installer": "pnpm --filter @jobs/desktop tauri build --bundles nsis -- --locked",
     "dev": "pnpm db:migrate && pnpm db:seed && turbo run dev --filter=@jobs/web --filter=@jobs/api",
     "cloud:check": "node apps/api/scripts/cloud.mjs staging check && node apps/api/scripts/cloud.mjs production check",
     "dev:web": "pnpm --filter @jobs/web dev",

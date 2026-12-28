@@ -17,6 +17,7 @@ use tauri::{
 use tauri_plugin_notification::NotificationExt;
 
 struct Agent {
+    root: std::path::PathBuf,
     input: Mutex<ChildStdin>,
     state: Arc<Mutex<Value>>,
     sequence: AtomicU64,
@@ -46,11 +47,47 @@ fn dashboard(run: Option<&str>) {
         ))
         .spawn();
 }
-fn workspace() -> &'static std::path::Path {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+fn workspace() -> std::io::Result<std::path::PathBuf> {
+    #[cfg(debug_assertions)]
+    return Ok(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(3)
         .unwrap()
+        .into());
+    #[cfg(not(debug_assertions))]
+    {
+        use std::{fs, io, path::PathBuf};
+        let home = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(io::ErrorKind::NotFound)?)
+            .join("JobsFinder");
+        let pointer = home.join("workspace.txt");
+        if pointer.try_exists()? {
+            let root = PathBuf::from(fs::read_to_string(pointer)?.trim());
+            if !root.is_absolute() || !root.join("data/agent.sqlite").is_file() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Invalid JobsFinder workspace.txt",
+                ));
+            }
+            return Ok(root);
+        }
+        let root = home.join("workspace");
+        fs::create_dir_all(root.join("data"))?;
+        for (path, sample) in [
+            (
+                "groups.example.json",
+                include_str!("../../../../groups.example.json"),
+            ),
+            (
+                "data/profile.example.json",
+                include_str!("../../../../profile.example.json"),
+            ),
+        ] {
+            if !root.join(path).try_exists()? {
+                fs::write(root.join(path), sample)?;
+            }
+        }
+        Ok(root)
+    }
 }
 #[tauri::command]
 fn agent(app: AppHandle, worker: State<'_, Agent>, action: &str) -> Result<Value, String> {
@@ -63,8 +100,14 @@ fn agent(app: AppHandle, worker: State<'_, Agent>, action: &str) -> Result<Value
         }
         "dashboard" => dashboard(None),
         "run_dashboard" => dashboard(worker.state.lock().unwrap()["runId"].as_str()),
+        "folder" => {
+            Command::new("explorer.exe")
+                .arg(&worker.root)
+                .spawn()
+                .map_err(|_| "Cannot open workspace")?;
+        }
         "results" => {
-            let path = workspace().join("data").join("agent-report.json");
+            let path = worker.root.join("data").join("agent-report.json");
             if path.is_file() {
                 Command::new("explorer.exe")
                     .arg("/select,")
@@ -84,11 +127,11 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open(app)))
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
-            let root = workspace();
+            let root = workspace()?;
             let runtime = std::env::current_exe()?.parent().unwrap().to_owned();
             let mut child = Command::new(runtime.join("jobs-node.exe"))
                 .creation_flags(0x08000000)
-                .current_dir(root)
+                .current_dir(&root)
                 .arg(runtime.join("runtime/apps/worker/sidecar.ts"))
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
@@ -96,6 +139,7 @@ fn main() {
             let stdout = child.stdout.take().unwrap();
             let state = Arc::new(Mutex::new(json!({"phase":"Starting"})));
             app.manage(Agent {
+                root,
                 input: Mutex::new(child.stdin.take().unwrap()),
                 state: state.clone(),
                 sequence: AtomicU64::new(1),

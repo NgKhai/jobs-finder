@@ -26,8 +26,11 @@ test('discover list, original JD, related roles and search', async ({ page }) =>
   await page.goto('/');
   const article = page.locator('article');
   await expect(article.getByRole('heading', { name: 'Junior Backend Engineer' })).toBeVisible();
-  await expect(article.getByRole('link')).toHaveCount(2);
-  await expect(article.getByRole('link').first()).toHaveAttribute('href', /posts\/1000\/$/);
+  await expect(article.getByRole('link', { name: /Facebook/ })).toHaveCount(2);
+  await expect(article.getByRole('link', { name: /Facebook/ }).first()).toHaveAttribute(
+    'href',
+    /posts\/1000\/$/,
+  );
   await expect(article).toContainText('Orbit Labs');
   await article.getByRole('button', { name: /QA Analyst/ }).click();
   await expect(article.locator('h2')).toHaveText('QA Analyst');

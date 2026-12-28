@@ -4,6 +4,16 @@ Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu t�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
+## Milestone 7 · CV và đơn ứng tuyển
+
+[Quản lý CV, tệp PDF và đơn ứng tuyển](docs/resumes-applications.md)
+
+- **Resumes** tạo hồ sơ từ dữ liệu agent hoặc nhập tay, lưu từng phiên bản và đính kèm một PDF riêng tư tối đa 1,5 MB trên D1. Có thể chọn mặc định cho Apply hoặc chủ động cập nhật hồ sơ matching.
+- Chọn **Apply** hoặc nhấn **A** khi xem một vị trí. Lưu nháp, tự gửi qua nguồn gốc rồi xác nhận ngày gửi và CV đã dùng. Ứng dụng cảnh báo khi trùng đơn.
+- **Applications** lọc theo trạng thái và phiên bản CV, lưu ghi chú và lịch sử. Không gửi hồ sơ tự động.
+
+Chạy `pnpm db:migrate` trước khi dùng bản mới trên máy. M7 dùng D1 BLOB, không cần R2 hay thiết lập thanh toán mới.
+
 ## Milestone 6 · Đồng bộ agent và dashboard
 
 [Ghép máy, kiểm tra đồng bộ và xử lý lỗi](docs/cloud-agent.md)
@@ -41,7 +51,7 @@ Chạy `pnpm db:import:d1` để mô phỏng trên SQLite tạm và kiểm tra c
 
 ## Milestone 3 · Đăng nhập và triển khai
 
-Xem [hướng dẫn Cloudflare, Google và GitHub Environments](docs/cloud-setup.md) để tạo staging, cấu hình Google OAuth và xét duyệt production. Cloud yêu cầu tài khoản Google trong danh sách mời. Mỗi tài khoản chỉ đọc snapshot được gán. Staging có dữ liệu giả riêng. Production ban đầu trống. M3 không yêu cầu R2. Tệp CV vẫn ở máy cá nhân. Demo chạy trong trình duyệt.
+Xem [hướng dẫn Cloudflare, Google và GitHub Environments](docs/cloud-setup.md) để tạo staging, cấu hình Google OAuth và xét duyệt production. Cloud yêu cầu tài khoản Google trong danh sách mời. Mỗi tài khoản chỉ đọc snapshot được gán. Staging có dữ liệu giả riêng. Production ban đầu trống. PDF chỉ được lưu trên cloud khi người dùng chủ động tải lên từ M7. Demo chạy trong trình duyệt.
 
 `pnpm build` và `pnpm cloud:check` kiểm tra cả hai cấu hình Worker mà không deploy. Kiểm tra job `deploy` và đăng nhập trên domain thật để xác nhận phát hành.
 

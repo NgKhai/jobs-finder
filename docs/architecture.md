@@ -5,8 +5,7 @@
 flowchart TB
   subgraph Cloudflare
     Web[React Static Assets] -->|API cùng origin| API[Hono Worker]
-    API --> D1[(D1)]
-    API --> R2[(R2 private)]
+    API --> D1[(D1 + PDF BLOB)]
     Demo[Demo] --> Fake[Dữ liệu giả trong trình duyệt]
   end
   Browser[Trình duyệt] --> Web
@@ -28,7 +27,7 @@ flowchart TB
 |---|---|---|
 | Web | Giao diện, truy vấn, lưu lựa chọn, hiển thị thời điểm cập nhật | Dùng dữ liệu cloud |
 | API | Xác thực, kiểm tra quyền, nghiệp vụ, truy vấn và nhận đồng bộ | Nhận và lưu lệnh có hạn |
-| D1 và R2 | Dữ liệu nghiệp vụ và file CV riêng tư | Vẫn phục vụ qua API |
+| D1 | Dữ liệu nghiệp vụ và file CV riêng tư | Vẫn phục vụ qua API |
 | Tauri | Một instance, cửa sổ, tray, thông báo, điều phối sidecar | Dừng |
 | Sidecar | Collector, Codex, hàng chờ SQLite và gửi lại dữ liệu | Dừng |
 | Demo | Dữ liệu giả, trạng thái cục bộ riêng | Độc lập với agent |

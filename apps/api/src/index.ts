@@ -1,3 +1,4 @@
+import career from './career';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import { drizzle } from 'drizzle-orm/d1';
@@ -15,6 +16,9 @@ app.use('*', requestId());
 app.route('/api/v1/auth', auth);
 app.get('/api/v1/me', me);
 for (const path of [
+  'profiles',
+  'applications',
+  'cv-versions',
   'jobs',
   'overview',
   'preferences',
@@ -32,6 +36,7 @@ for (const path of [
   app.use('/api/v1/' + path + '/*', protect);
 app.route('/api/v1', workspace);
 app.route('/api/v1', browser);
+app.route('/api/v1', career);
 app.route('/api/v1/agent', device);
 app.route(jobsPath, discover);
 function failure(requestId: string, code: string, message: string) {

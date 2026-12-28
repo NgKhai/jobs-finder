@@ -3,7 +3,7 @@
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 Xây theo từng luồng sử dụng hoàn chỉnh. Mỗi mốc có PR, dữ liệu kiểm thử và cách quay lui. Tên nhánh dưới đây là gợi ý. Phần đã có tại mốc ban đầu là worker Windows đọc Facebook và phân tích qua Codex CLI.
 
-Đã có [Foundation](foundation.md), [Discover local](discover.md), [Google OAuth và quy trình phát hành](cloud-setup.md). M4 bổ sung [dashboard cá nhân](workspace.md) và [nhập D1 một lần](import-d1.md). M5 bổ sung [agent Windows và quét tăng dần](desktop-agent.md). M6 bổ sung [kết nối cloud và đồng bộ D1](cloud-agent.md). Kiểm thử cục bộ dùng 670 bài. Cần kiểm tra ghép máy thật sau phát hành. Tiếp theo là M7 về hồ sơ và đơn ứng tuyển.
+Đã có [Foundation](foundation.md), [Discover local](discover.md), [Google OAuth và quy trình phát hành](cloud-setup.md). M4 bổ sung [dashboard cá nhân](workspace.md) và [nhập D1 một lần](import-d1.md). M5 bổ sung [agent Windows và quét tăng dần](desktop-agent.md). M6 bổ sung [kết nối cloud và đồng bộ D1](cloud-agent.md). M6 đã đồng bộ 670 bài trên production. M7 bổ sung [hồ sơ và đơn ứng tuyển](resumes-applications.md). Tiếp theo là M8 về phát hành.
 
 ## V1.0 · Tìm việc và theo dõi cơ bản
 
@@ -15,7 +15,7 @@ Xây theo từng luồng sử dụng hoàn chỉnh. Mỗi mốc có PR, dữ li�
 | 4. Nghiệp vụ tìm việc | Table, Cards, bộ lọc, lưu, ẩn, ghi chú, dán JD, Needs More Info, Overview, preferences, feedback, EN/VI và themes | Thao tác trên từng job không ảnh hưởng job cùng bài. Tải lại vẫn giữ trạng thái. Mobile dùng được. |
 | 5. Agent và thu thập | Port JS sang TS, Tauri và sidecar, SQLite, Edge, Codex, incremental scan | Mở app không quét. Một click chạy đúng một lượt. Feed lặp không gọi AI dư. Stop, Quit, khôi phục và thông báo Windows hoạt động. |
 | 6. Kết nối cloud | Pairing, primary, outbox, sync, lệnh từ web, sources, devices, activity, quota, phân tích sâu | Thử offline, reconnect, gửi lại, revoke, đổi CV, hết phiên và quota. Pending có thể hủy. |
-| 7. Hồ sơ và đơn | CV Manager cơ bản, PDF R2 private, manual Apply, ghi chú và trạng thái đơn | Tải đúng PDF theo quyền. Ghi nhận job, ngày và phiên bản đã dùng. Không gửi hồ sơ tự động. |
+| 7. Hồ sơ và đơn | CV Manager cơ bản, PDF riêng tư trên D1 BLOB, manual Apply, ghi chú và trạng thái đơn | Tải đúng PDF theo quyền. Ghi nhận job, ngày và phiên bản đã dùng. Không gửi hồ sơ tự động. |
 | 8. Phát hành | Landing page dùng hình ảnh demo, interactive demo có Reset, installer Windows x64 và release notes | Cài thử trên Windows sạch, kiểm tra backup/restore, ngân sách, CI và đường rollback. |
 
 Làm thử đóng gói sidecar và đăng nhập OAuth sớm ở mốc 1 để phát hiện trở ngại. Không để các thử nghiệm trì hoãn việc xây dựng Discover với fixture. Mốc 2 dùng dữ liệu thật chỉ ở local, không public các route private trước mốc 3.

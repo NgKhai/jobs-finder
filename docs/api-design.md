@@ -1,5 +1,7 @@
 # Hợp đồng HTTP dự kiến
 
+Xem [API M7 đã triển khai](resumes-applications.md#api-dưới-apiv1) cho hồ sơ, PDF, ứng tuyển và lịch sử. Riêng upload dùng application/pdf cùng header CSRF.
+
 Xem [hướng dẫn M6](cloud-agent.md) để tra cứu hành vi đã triển khai, giới hạn, API và kiểm thử. Chương này bao gồm cả kế hoạch dài hạn.
 
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai

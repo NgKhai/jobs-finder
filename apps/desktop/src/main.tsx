@@ -59,7 +59,7 @@ function Agent() {
         </button>
       </header>
       <section className="hero">
-        <small>WINDOWS AGENT</small>
+        <small>WINDOWS AGENT · 1.0.0</small>
         <h1 aria-live="polite">
           {!s
             ? 'Connecting…'
@@ -154,8 +154,9 @@ function Agent() {
           <hr />
           <h2>Local setup</h2>
           <p>
-            Use groups.json and data/profile.json in the project. Sign in with the dedicated Edge window.
-            Facebook checks the session during a scan.
+            Open your workspace, save groups.example.json as groups.json with your groups, and save
+            data/profile.example.json as data/profile.json with your own skills. Sign in with the
+            dedicated Edge window. Facebook checks the session during a scan.
           </p>
           <p>
             Sign in using <code>codex login</code>. Scans send redacted job text and profile fields to
@@ -168,6 +169,7 @@ function Agent() {
             <button disabled={busy} onClick={() => act('check')}>
               Check again
             </button>
+            <button onClick={() => act('folder')}>Open workspace</button>
             <button onClick={() => act('quit')}>Quit</button>
           </div>
         </section>

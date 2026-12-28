@@ -1,10 +1,13 @@
 [package]
 name = "jobs-finder-desktop"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }

@@ -27,7 +27,7 @@ test('401-post local baseline', async ({ page, request }) => {
   expect(
     (await get('?view=needs-info&fit=review')).total + (await get('?view=needs-info&fit=strong')).total,
   ).toBe(2);
-  await page.goto('/');
+  await page.goto('/app/discover');
   await expect(page.locator('article h2')).toHaveText(recommended.items[0].title);
   await expect(page.locator('article a')).toHaveCount(recommended.items[0].sourceCount);
 });

@@ -23,6 +23,7 @@ import { sampleJobs } from './demo';
 import { sessionSchema } from '@jobs/contracts';
 import './style.css';
 import { Workspace } from './Workspace';
+import { Landing } from './Landing';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30000 } } });
 async function get(path: string): Promise<unknown> {
@@ -82,7 +83,19 @@ const logos: Record<string, typeof Orbit> = {
   'demo-05': Layers2,
 };
 function Discover() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tx = (en: string, vi: string) => (i18n.language === 'vi' ? vi : en);
+  const tracked = useLocation().pathname === '/demo/applications';
+  const [filter, setFilter] = useState('');
+  const [applications, record] = useState<Record<string, string>>(() =>
+    JSON.parse(localStorage.getItem('demo.applications') ?? '{}'),
+  );
+  function update(id: string, value: string) {
+    const next = { ...applications, [id]: value };
+    localStorage.setItem('demo.applications', JSON.stringify(next));
+    record(next);
+  }
+  const skills = ['Node.js', 'PostgreSQL', 'REST', 'React', 'SQL', 'TypeScript'];
   const savedView = useLocation().pathname === '/demo/saved';
 
   const [search, setSearch] = useState('');
@@ -98,6 +111,8 @@ function Discover() {
   const items = sampleJobs.filter(
     (j) =>
       (!savedView || saved.includes(j.id)) &&
+      (!tracked || applications[j.id]) &&
+      (!filter || (filter === 'remote' ? j.location === 'Remote' : j.score >= 80)) &&
       [j.company, j.title, j.location, ...j.skills]
         .join(' ')
         .toLowerCase()
@@ -109,13 +124,13 @@ function Discover() {
     <>
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8">
-          <div className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <a href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <Layers size={24} strokeWidth={2.5} />
             Jobs Finder
             <span className="hidden rounded border border-line px-1.5 font-mono text-xs text-subtle sm:block">
               {t('demo')}
             </span>
-          </div>
+          </a>
           <Preferences />
         </div>
       </header>
@@ -127,16 +142,36 @@ function Discover() {
             {t('fixture')}
           </span>
         </div>
-        <p className="mt-2 text-sm text-subtle">{t('intro')}</p>
+        <div className="mt-3 flex flex-wrap justify-between gap-3 text-sm text-subtle">
+          <p>
+            {t('intro')} {tx('Changes stay in this browser.', 'Thay đổi chỉ lưu trên trình duyệt này.')}
+          </p>
+          <button
+            className="underline"
+            onClick={() => {
+              for (const key of ['saved', 'applications', 'theme', 'language'])
+                localStorage.removeItem('demo.' + key);
+              window.location.replace('/demo');
+            }}
+          >
+            {tx('Reset demo', 'Đặt lại bản mẫu')}
+          </button>
+        </div>
         <div className="mt-7 mb-4 flex flex-wrap items-center justify-between gap-3">
-          <nav className="flex gap-1">
+          <nav className="flex flex-wrap gap-1">
             {[
               ['/demo', 'all'],
               ['/demo/saved', 'saved'],
+              ['/demo/applications', 'applications'],
             ].map(([url, key]) => (
               <NavLink
                 key={key}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-subtle aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('');
+                  select('');
+                }}
                 to={url!}
                 end
               >
@@ -144,6 +179,16 @@ function Discover() {
               </NavLink>
             ))}
           </nav>
+          <select
+            className="rounded-lg border border-line p-2 text-sm"
+            aria-label={tx('Filter roles', 'Lọc vị trí')}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">{tx('All matches', 'Mọi mức điểm')}</option>
+            <option value="remote">Remote</option>
+            <option value="strong">{tx('Score ≥ 80', 'Điểm ≥ 80')}</option>
+          </select>
           <div className="flex h-10 w-full items-center gap-2 rounded-lg border border-line px-3 text-subtle sm:w-80">
             <Search size={16} />
             <input
@@ -182,12 +227,15 @@ function Discover() {
                       </span>
                     </span>
                     {saved.includes(item.id) && <Bookmark size={14} fill="currentColor" />}
+                    {applications[item.id] && (
+                      <span className="text-xs text-subtle">{applications[item.id]}</span>
+                    )}
                     <span className="font-mono text-sm">{item.score}</span>
                   </button>
                 );
               })}
             </div>
-            <article className="order-1 border-line p-5 max-md:border-b md:order-2 sm:p-8">
+            <article className="order-1 min-w-0 border-line p-5 max-md:border-b md:order-2 sm:p-8">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3 font-medium">
                   <span className="rounded-xl bg-ink p-3 text-surface">
@@ -229,6 +277,44 @@ function Discover() {
                   </span>
                 ))}
               </div>
+              <details className="mt-5 text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {tx('Sample resume', 'CV mẫu')} · Linh / Fullstack v1
+                </summary>
+                <p className="my-2 text-subtle">{skills.join(' · ')}</p>
+                <p>
+                  {tx('Skills in common', 'Kỹ năng phù hợp')} ·{' '}
+                  {job.skills.filter((x) => skills.includes(x)).join(', ') || '—'}
+                </p>
+                <p>
+                  {tx('Check requirements', 'Cần kiểm tra')} ·{' '}
+                  {job.skills.filter((x) => !skills.includes(x)).join(', ') || '—'}
+                </p>
+              </details>
+              <label className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5 text-sm">
+                {tx('Demo application', 'Đơn mẫu')}
+                <select
+                  className="rounded-lg border border-line p-2"
+                  value={applications[job.id] ?? ''}
+                  onChange={(e) => update(job.id, e.target.value)}
+                >
+                  <option value="">{tx('Not tracked', 'Chưa theo dõi')}</option>
+                  {Object.entries({
+                    Draft: 'Nháp',
+                    Applied: 'Đã gửi',
+                    Interview: 'Phỏng vấn',
+                    Offer: 'Đề nghị',
+                    Rejected: 'Từ chối',
+                  }).map(([en, vi]) => (
+                    <option key={en} value={en}>
+                      {tx(en, vi)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="mt-2 text-xs text-subtle">
+                {tx('Simulation only. No application is sent.', 'Chỉ mô phỏng. Không gửi hồ sơ.')}
+              </p>
             </article>
           </div>
         )}
@@ -336,6 +422,7 @@ createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<Landing preferences={<Preferences />} />} />
         <Route path="/demo/*" element={<Discover />} />
         <Route path="/login" element={<Login />} />
         <Route path="/app/*" element={<Dashboard />} />

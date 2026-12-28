@@ -2,7 +2,7 @@ import { cpSync, realpathSync, readdirSync, copyFileSync, mkdirSync, writeFileSy
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { mkdtempSync, rmdirSync } from 'node:fs';
+import { mkdtempSync, rmdirSync, existsSync, rmSync } from 'node:fs';
 if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('Windows x64 required');
 mkdirSync('src-tauri/binaries', { recursive: true });
 mkdirSync('src-tauri/icons', { recursive: true });
@@ -36,6 +36,13 @@ for (let y = 0; y < 16; y++)
 writeFileSync('src-tauri/icons/icon.ico', ico);
 
 const runtime = 'src-tauri/runtime/';
+// Regenerate only the dedicated build tree. Never carry stale files into a release.
+const generated = resolve('src-tauri/runtime');
+if (resolve('src-tauri') !== realpathSync('src-tauri')) throw Error('Unexpected Tauri directory');
+if (existsSync(generated)) {
+  if (realpathSync(generated) !== generated) throw Error('Unexpected runtime link');
+  rmSync(generated, { recursive: true });
+}
 for (const path of [
   'apps/worker',
   'packages/local-database/src',
@@ -43,9 +50,20 @@ for (const path of [
   'node_modules/@jobs',
 ])
   mkdirSync(runtime + path, { recursive: true });
-for (const name of readdirSync('../worker').filter(
-  (x) => (x.endsWith('.ts') && !x.includes('.test.')) || x === 'package.json',
-))
+copyFileSync('scripts/recovery.mjs', runtime + 'recovery.mjs');
+for (const name of [
+  'agent.ts',
+  'analysis.ts',
+  'cloud.ts',
+  'codex.ts',
+  'collector.ts',
+  'protocol.ts',
+  'sidecar.ts',
+  'store.ts',
+  'sync.ts',
+  'usage.ts',
+  'package.json',
+])
   copyFileSync('../worker/' + name, runtime + 'apps/worker/' + name);
 copyFileSync(
   '../../packages/local-database/src/migrate.ts',
@@ -61,6 +79,10 @@ for (const name of ['zod', 'playwright-core', '@jobs/prompts']) {
     recursive: true,
     filter: (path) => !path.slice(dir.length).includes('node_modules'),
   });
+}
+for (const entry of readdirSync(runtime, { recursive: true })) {
+  if (/(^|[\\/])(groups\.json|profile\.json|device\.dpapi|\.env.*|.*\.(sqlite.*|pdf|log))$/i.test(entry))
+    throw Error('Unexpected private file in runtime');
 }
 // Exercise the copied sidecar outside the workspace, with no profile or Codex on PATH.
 const scratch = mkdtempSync(resolve(tmpdir(), 'jobs-probe-'));

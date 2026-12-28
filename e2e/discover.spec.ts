@@ -23,7 +23,7 @@ test('isolated fixture, validation, stable cursor and sources', async ({ request
   expect((await request.get(path + '/' + '0'.repeat(64))).status()).toBe(404);
 });
 test('discover list, original JD, related roles and search', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/discover');
   const article = page.locator('article');
   await expect(article.getByRole('heading', { name: 'Junior Backend Engineer' })).toBeVisible();
   await expect(article.getByRole('link', { name: /Facebook/ })).toHaveCount(2);

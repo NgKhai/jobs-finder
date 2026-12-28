@@ -1,5 +1,7 @@
 # Jobs Finder · Tài liệu sản phẩm và kỹ thuật
 
+**M8** · [Bộ cài Windows, demo và khôi phục](release.md) · [Ghi chú 1.0.0](release-notes.md). Dùng hướng dẫn này cho bản cài, kể cả khi chuyển từ kho chạy bằng mã nguồn.
+
 **Milestone 1** — [Cài đặt và kiểm thử Foundation](foundation.md). Monorepo đã có demo React, Hono, D1 local, SQLite và thử nghiệm Tauri. Các chương thiết kế sau đây vẫn mô tả đích đến.
 
 **Mốc trước Foundation tại [eb76417](https://github.com/NgKhai/jobs-finder/commit/eb76417)** — Repository có worker JavaScript trên Windows, Edge, Codex CLI, cache và báo cáo JSON. Dùng [README gốc](../README.md), [vận hành](operations.md), [matching](matching.md) và [benchmark](benchmark.md) để chạy bản này.

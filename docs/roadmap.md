@@ -3,7 +3,7 @@
 [Thiết kế Jobs Finder](README.md) · Kế hoạch triển khai
 Xây theo từng luồng sử dụng hoàn chỉnh. Mỗi mốc có PR, dữ liệu kiểm thử và cách quay lui. Tên nhánh dưới đây là gợi ý. Phần đã có tại mốc ban đầu là worker Windows đọc Facebook và phân tích qua Codex CLI.
 
-Đã có [Foundation](foundation.md), [Discover local](discover.md), [Google OAuth và quy trình phát hành](cloud-setup.md). M4 bổ sung [dashboard cá nhân](workspace.md) và [nhập D1 một lần](import-d1.md). M5 bổ sung [agent Windows và quét tăng dần](desktop-agent.md). M6 bổ sung [kết nối cloud và đồng bộ D1](cloud-agent.md). M6 đã đồng bộ 670 bài trên production. M7 bổ sung [hồ sơ và đơn ứng tuyển](resumes-applications.md). Tiếp theo là M8 về phát hành.
+Đã có [Foundation](foundation.md), [Discover local](discover.md), [Google OAuth và quy trình phát hành](cloud-setup.md). M4 bổ sung [dashboard cá nhân](workspace.md) và [nhập D1 một lần](import-d1.md). M5 bổ sung [agent Windows và quét tăng dần](desktop-agent.md). M6 bổ sung [kết nối cloud và đồng bộ D1](cloud-agent.md). M6 đã đồng bộ 670 bài trên production. M7 bổ sung [hồ sơ và đơn ứng tuyển](resumes-applications.md). M8 bổ sung [trang giới thiệu, demo, bộ cài và quy trình phát hành](release.md). Chỉ công bố V1.0 sau khi kiểm tra bản cài và duyệt release.
 
 ## V1.0 · Tìm việc và theo dõi cơ bản
 

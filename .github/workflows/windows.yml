@@ -1,0 +1,60 @@
+name: Windows x64
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'apps/worker/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - '.github/workflows/windows.yml'
+      - '*.example.json'
+  workflow_dispatch:
+  push:
+    tags: ['v1.0.0']
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@12.4.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm installer
+      - name: Install and check the bundled worker on a fresh runner
+        shell: pwsh
+        run: |
+          $file = Get-Item 'apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'Jobs Finder'
+          $process = Start-Process -FilePath $file.FullName -ArgumentList "/S /D=$target" -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "NSIS exit $($process.ExitCode)" }
+          node apps/desktop/scripts/check-installed.mjs $target
+          if ($LASTEXITCODE) { throw 'Installed agent failed' }
+          New-Item -ItemType Directory -Path release
+          Copy-Item -LiteralPath $file.FullName -Destination release/Jobs-Finder-x64-setup.exe
+          "$((Get-FileHash $file.FullName).Hash.ToLower())  Jobs-Finder-x64-setup.exe" | Set-Content release/SHA256SUMS -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobs-finder-windows-x64
+          path: release/
+          if-no-files-found: error
+  draft:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.0'
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jobs-finder-windows-x64
+          path: release/
+      - run: gh release create v1.0.0 release/* --verify-tag --draft --title "Jobs Finder 1.0.0" --notes-file docs/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

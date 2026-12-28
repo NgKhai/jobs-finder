@@ -1,4 +1,4 @@
-# Mô hình dữ liệu D1, SQLite và R2
+# Mô hình dữ liệu D1 và SQLite
 
 Xem [hướng dẫn M6](cloud-agent.md) để tra cứu hành vi đã triển khai, giới hạn, API và kiểm thử. Chương này bao gồm cả kế hoạch dài hạn.
 
@@ -61,14 +61,16 @@ erDiagram
 | jobs | scope_id, company_id nullable, title, family, seniority, description, requirements_json, benefits_json, locations_json, work_mode, employment_type, experience_min/max, salary_min/max, currency, salary_period, apply_url, apply_email, deadline, status, first_seen_at, jd_revision, completeness |
 | job_sources | job_id, content_id, role_key, evidence_json. Unique (content_id, role_key). Dùng định danh vị trí ổn định, không dùng thứ hạng hiện tại. |
 | skills, job_skills | normalized_name unique, display_name. Unique (job_id, skill_id, requirement_type), years. Loại required, preferred hoặc mentioned. |
-| cv_profiles | user_id, name, summary, years, skills, experience, projects, education, languages, active_version_id |
-| cv_versions | user_id, profile_id, version, type, snapshot_json, object_key nullable, checksum, created_at. Unique (profile_id, version). Không sửa bản đã dùng. |
+| cv_profiles | id, user_id, name. Tên riêng theo tài khoản. |
+| cv_versions | user_id, profile_id, version, snapshot, created. Unique (profile_id, version). Mỗi bản bất biến. |
+| cv_selected | user_id, version_id. Mặc định cho đơn mới. |
+| cv_files | version_id, checksum, data BLOB. Mỗi bản tối đa một file. |
 | preferences | user_id, version, priority_order, hard_filters, soft_preferences, notification_settings. Unique (user_id, version). |
 | job_matches | user_id, job_id, cv_version_id, preferences_version, jd_revision, model, prompt_version, input_hash, score 0–100, fit, priority, confidence, strengths, gaps, blockers, reason, analyzed_at. Unique (user_id, job_id, input_hash). |
 | job_states | user_id, job_id, read_at, saved_at, hidden_at, notes. PK (user_id, job_id). |
 | feedback | user_id, job_id, reason_code, comment, created_at. Không ghi đè preferences trực tiếp. |
-| applications | user_id, job_id, cv_version_id nullable, method, status, applied_at, recipient, notes, next_follow_up_at. Cho phép nhập đơn cũ thiếu CV. |
-| application_events | application_id, actor_id, event_type, from_status, to_status, scheduled_at, notes, created_at. Ghi nối tiếp. |
+| applications | user_id, job_id, title, company, cv_version_id nullable, method, status, applied_at, recipient, notes, revision, updated. Cho phép nhập đơn cũ thiếu CV. |
+| application_events | application_id, revision, from_status, to_status, notes, created. Ghi nối tiếp. |
 
 Đọc bảng kết quả hiện hành theo phiên bản CV, JD và preferences. Nếu mới đổi CV, cho phép xem kết quả cũ kèm nhãn cần cập nhật. Không xóa trạng thái cá nhân khi chạy lại AI. Bổ sung bằng chứng JD thủ công dưới dạng phiên bản mới riêng của người dùng.
 
@@ -82,13 +84,13 @@ erDiagram
 | ai_usage, quota_snapshots | user_id, device_id, run_id nullable, model, task, tổng input/cache/output, duration, recorded_at, phần trăm và reset từng cửa sổ |
 | notifications | user_id, event_key, type, target_id, created_at, read_at. Unique (user_id, event_key). |
 
-Index theo truy vấn chính gồm `jobs(scope_id, first_seen_at, id)`, `job_matches(user_id, cv_version_id, priority, score, job_id)`, `job_states(user_id, saved_at)`, `applications(user_id, status, updated_at)` và `commands(target_device_id, status, expires_at)`. Kiểm tra kế hoạch truy vấn với dữ liệu mẫu. Giới hạn kích thước trang và tránh quét toàn bảng trên mỗi lần poll.
+Index theo truy vấn chính gồm `jobs(scope_id, first_seen_at, id)`, `job_matches(user_id, cv_version_id, priority, score, job_id)`, `job_states(user_id, saved_at)`, `applications(user_id, status, updated)` và `commands(target_device_id, status, expires_at)`. Kiểm tra kế hoạch truy vấn với dữ liệu mẫu. Giới hạn kích thước trang và tránh quét toàn bảng trên mỗi lần poll.
 
-## SQLite và R2
+## SQLite và PDF
 
 SQLite giữ `collected_posts` với unique (platform, external_id) trong mỗi hồ sơ local, `contents` theo hash, `source_checkpoints`, `analysis_cache` theo input_hash, `pending_analysis`, `runs`, `outbox`, `processed_commands`, `sync_cursors`, cấu hình cache có version, token usage và log. Bản ghi local có trạng thái đồng bộ và số lần retry. Credential không đặt trong các bảng này.
 
-R2 lưu PDF riêng tư theo khóa ngẫu nhiên gắn với user và CV version. D1 lưu metadata và checksum. Chỉ chuyển trạng thái upload sang ready sau khi kiểm tra file thành công. Dọn object mồ côi khi upload hoặc ghi metadata lỗi.
+M7 dùng [D1 BLOB riêng tư](resumes-applications.md) với giới hạn 1.500.000 byte. File và checksum được ghi cùng một hàng. Tài khoản sở hữu do cv_versions xác định.
 
 ## Chính sách lưu mặc định
 

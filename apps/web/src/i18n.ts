@@ -3,6 +3,9 @@ import { initReactI18next } from 'react-i18next';
 const en = {
   manageSources: 'Sources',
   devices: 'Devices',
+  resumes: 'Resumes',
+  applications: 'Applications',
+  applyJob: 'Apply',
   activity: 'Activity',
   usage: 'AI usage',
   notifications: 'Notifications',
@@ -154,6 +157,9 @@ const en = {
 const vi: Record<keyof typeof en, string> = {
   manageSources: 'Nguồn tuyển dụng',
   devices: 'Thiết bị',
+  resumes: 'Hồ sơ CV',
+  applications: 'Đơn ứng tuyển',
+  applyJob: 'Ứng tuyển',
   activity: 'Hoạt động',
   usage: 'Sử dụng AI',
   notifications: 'Thông báo',

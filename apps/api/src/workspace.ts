@@ -19,7 +19,10 @@ export const protect: MiddlewareHandler<Env> = async (c, next) => {
     c.req.method !== 'GET' &&
     (!origin ||
       c.req.header('X-Jobs-CSRF') !== 'workspace' ||
-      c.req.header('Content-Type')?.split(';')[0] !== 'application/json')
+      c.req.header('Content-Type')?.split(';')[0] !==
+        (/^\/api\/v1\/cv-versions\/[^/]+\/file$/.test(c.req.path)
+          ? 'application/pdf'
+          : 'application/json'))
   )
     return failure(c, 403, 'FORBIDDEN');
   const db = c.env?.DB;

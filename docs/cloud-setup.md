@@ -6,7 +6,7 @@ Mã nguồn hỗ trợ ba môi trường. `pnpm dev` giữ nguyên đường ch�
 
 ## 1. Cloudflare
 
-Mở [Cloudflare Dashboard](https://dash.cloudflare.com/), chọn tài khoản và mở Workers & Pages. Tạo hoặc xem [subdomain workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Nếu là `khai.workers.dev` thì `WORKERS_SUBDOMAIN` là `khai`. Ghi lại Account ID. M3 chỉ dùng Workers, Static Assets và D1. Tạm hoãn R2 đến khi cần lưu CV. Không cần bật R2 hoặc thêm thẻ cho bước này.
+Mở [Cloudflare Dashboard](https://dash.cloudflare.com/), chọn tài khoản và mở Workers & Pages. Tạo hoặc xem [subdomain workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Nếu là `khai.workers.dev` thì `WORKERS_SUBDOMAIN` là `khai`. Ghi lại Account ID. M3 chỉ dùng Workers, Static Assets và D1. M7 lưu CV trong D1 BLOB. Không cần bật R2 hoặc thêm thẻ cho bước này.
 
 Tại root repo, mở PowerShell. Đăng nhập Wrangler với đúng tài khoản. Kiểm tra tài nguyên đang có và chỉ chạy lệnh create cho tài nguyên còn thiếu. Có thể tạo tương đương trên dashboard. Worker do Actions tạo trong lần phát hành đầu tiên.
 

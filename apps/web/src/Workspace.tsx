@@ -1,3 +1,5 @@
+import { Resumes, Applications, Apply } from './Career';
+import { FileText, BriefcaseBusiness } from 'lucide-react';
 import { Analysis, AgentHeader, CloudPage, cloudPages } from './Cloud';
 import { useState, useEffect, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
@@ -290,6 +292,7 @@ function Imports({ account }: { account: string }) {
                 </summary>
                 <p className="my-4 whitespace-pre-wrap">{x.body}</p>
                 <p>{x.notes}</p>
+                <Apply id={x.id} />
                 <Analysis id={x.id} />
                 {x.url && (
                   <a className="underline" href={x.url} target="_blank" rel="noreferrer">
@@ -309,6 +312,8 @@ const pages = [
   ['discover', Compass],
   ['saved', Bookmark],
   ['imports', FilePlus2],
+  ['resumes', FileText],
+  ['applications', BriefcaseBusiness],
   ...cloudPages,
   ['preferences', SlidersHorizontal],
   ['settings', Settings2],
@@ -399,7 +404,11 @@ export function Workspace({ account, logout }: { account: string; logout: ReactN
           </Link>
         </aside>
         <main className="min-w-0 px-4 py-5 lg:px-7 lg:py-7">
-          {cloudPages.some(([key]) => key === page) ? (
+          {page === 'resumes' ? (
+            <Resumes />
+          ) : page === 'applications' ? (
+            <Applications />
+          ) : cloudPages.some(([key]) => key === page) ? (
             <CloudPage page={page} />
           ) : page === 'overview' ? (
             <Overview account={account} />

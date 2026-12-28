@@ -1,3 +1,4 @@
+import { checkCareer } from './check-career.ts';
 import { it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
@@ -13,7 +14,7 @@ const root = resolve('../..');
 const real = process.env.JOBS_VERIFY_ARCHIVE === '670';
 it(
   (real ? '670 posts replay: ' : 'fixture: ') +
-    'pairs, applies M5 over M4, retries lost ACK, fences device and retains user state',
+    'sync, replay, device permissions, private PDF and application history',
   async () => {
     const wrangler = createRequire(import.meta.url)('wrangler') as typeof import('wrangler');
     const proxy = await wrangler.getPlatformProxy<{ DB: D1Database }>({
@@ -305,6 +306,9 @@ it(
           expect.objectContaining({ message: 'Facebook session expired' }),
         );
       }
+      await checkCareer(env, old, real ? process.env.JOBS_VERIFY_PDF : undefined);
+      if (real && process.env.JOBS_VERIFY_PDF)
+        console.log('Private PDF round trip and application history verified');
       await api('devices/' + id + '/revoke', {});
       await api('devices/' + standby.id + '/promote', {});
       const replacement = await api('agent/poll', poll, standby.token);

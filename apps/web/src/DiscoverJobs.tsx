@@ -1,3 +1,5 @@
+import { Apply } from './Career';
+import { useNavigate } from 'react-router-dom';
 import { Analysis } from './Cloud';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -79,6 +81,7 @@ function Details({
         <MapPin size={15} />
         {job.location || t('unknown')}
       </p>
+      <Apply id={job.id} />
       <JobTools job={job} onRemove={onRemove} />
       <Analysis id={job.id} />
       <dl className="my-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
@@ -159,6 +162,7 @@ export function DiscoverJobs({
     initial || runId ? { ...defaults, view: 'all' } : defaults,
   );
   const [pages, setPages] = useState<string[]>([]);
+  const navigate = useNavigate();
   const [selected, select] = useState(initial);
   const scroll = useRef(0);
   const search = useRef<HTMLInputElement>(null);
@@ -215,6 +219,11 @@ export function DiscoverJobs({
         (e.target as Element).closest('input,textarea,select,[contenteditable]')
       )
         return;
+      if (e.key.toLowerCase() === 'a' && id && !e.repeat) {
+        e.preventDefault();
+        navigate('/app/applications?jobId=' + id + '&new=1');
+        return;
+      }
       if (e.key === '/') {
         e.preventDefault();
         focus('');

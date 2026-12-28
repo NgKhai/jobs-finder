@@ -7,7 +7,7 @@
 | UI | Tailwind CSS, shadcn/ui, Lucide, Geist, Recharts | Dùng lại giao diện web và tray, biểu đồ theo nhu cầu |
 | Dữ liệu UI | TanStack Query, React Hook Form, Zod | Cache theo tài khoản, xác thực form và dữ liệu API. Chỉ thêm Zustand nếu state giao diện cần chia sẻ phức tạp. |
 | Cloud | Hono trên Workers, Static Assets | Một origin cho SPA và REST, giảm cấu hình cookie và CORS |
-| Lưu trữ | Drizzle, D1, SQLite local, R2 | Tách dữ liệu đồng bộ, công việc local và file PDF |
+| Lưu trữ | Drizzle, D1 với BLOB cho PDF, SQLite local | Tách dữ liệu đồng bộ, công việc local và file PDF |
 | Desktop | Tauri v2, Rust, React, Node.js sidecar | Rust quản lý vòng đời, tái sử dụng collector và Codex hiện có |
 | Công cụ | pnpm Workspaces, Turborepo, ESLint, Prettier, Vitest, Playwright | Kiểm tra độc lập theo package và cache build |
 | Phát hành | GitHub Actions, Cloudflare, GitHub Releases | Tách deploy web và installer Windows x64 |

@@ -13,7 +13,7 @@ Chạy `pnpm dev` tại thư mục gốc sau khi cài dependency theo [README](.
 | /app/preferences | Nhập tiêu chí bắt buộc, ưu tiên, công nghệ và công việc mong muốn. Kéo nhóm hoặc dùng nút lên xuống rồi lưu. Thứ tự tác động đến cách sắp xếp Priority. Agent M6 nhận tiêu chí khi đồng bộ cấu hình. |
 | /app/settings | Lưu EN/VI, System/Light/Dark và kiểu xem. Tài khoản mới dùng Cards trên màn hình nhỏ và Split trên desktop. |
 
-Trong chi tiết, chọn đã đọc, lưu, ẩn, ghi chú, phản hồi hoặc bổ sung JD. Lưu ghi chú trống để xóa. Dùng Feedback trước khi ẩn hoặc mở lại từ Đã ẩn để gửi lý do. Các phiên bản JD bổ sung giữ riêng bản gốc. Yêu cầu [agent M6](cloud-agent.md) phân tích JD mới hoặc phần bổ sung. Điểm và nhãn thiếu thông tin vẫn là kết quả của báo cáo đã nhập. Feedback không tự sửa tiêu chí. M7 bổ sung CV và quản lý đơn.
+Trong chi tiết, chọn đã đọc, lưu, ẩn, ghi chú, phản hồi hoặc bổ sung JD. Lưu ghi chú trống để xóa. Dùng Feedback trước khi ẩn hoặc mở lại từ Đã ẩn để gửi lý do. Các phiên bản JD bổ sung giữ riêng bản gốc. Yêu cầu [agent M6](cloud-agent.md) phân tích JD mới hoặc phần bổ sung. Điểm và nhãn thiếu thông tin vẫn là kết quả của báo cáo đã nhập. Feedback không tự sửa tiêu chí. Xem [hồ sơ và đơn M7](resumes-applications.md) cho Apply, Resumes và Applications.
 
 Phím J/K chọn vị trí trong trang hiện tại, S lưu hoặc bỏ lưu, H ẩn hoặc hiện lại, O mở nguồn đầu tiên, / tìm kiếm và Esc đóng chi tiết. Phím tắt tạm dừng khi nhập liệu. Mobile có nút quay lại danh sách để giữ bộ lọc.
 

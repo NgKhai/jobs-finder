@@ -16,6 +16,8 @@
 
 **Milestone 6** · [Kết nối cloud](cloud-agent.md) hướng dẫn ghép máy, nguồn, lệnh, đồng bộ D1, quota, phân tích sâu và kiểm thử 670 bài.
 
+**Milestone 7** · [Quản lý CV và đơn ứng tuyển](resumes-applications.md) gồm PDF riêng tư, phiên bản, ứng tuyển thủ công và lịch sử.
+
 ## Đọc theo công việc
 
 | Cần quyết định hoặc triển khai | Tài liệu |
@@ -37,7 +39,7 @@
 ## Các quyết định thay thế phương án ban đầu
 
 - Giữ tên **Jobs Finder**. Mục tiêu chi phí phát sinh 0 đồng/tháng ngoài gói ChatGPT hiện có. Chấp nhận khai báo thẻ và độ trễ khi dịch vụ nghỉ. Không giả định free tier có SLA hay tự chặn phí.
-- Hono, D1, R2 và Cloudflare Workers Static Assets dùng chung origin. SQLite nằm trên laptop. Không cần VPS, PostgreSQL, Redis hay API AI tính phí riêng cho MVP.
+- Hono, D1 và Cloudflare Workers Static Assets dùng chung origin. SQLite nằm trên laptop. Không cần VPS, PostgreSQL, Redis hay API AI tính phí riêng cho MVP.
 - Tauri v2 với Node.js sidecar. Người dùng mở ứng dụng rồi bấm **Find Jobs**. Không quét theo giờ. Polling chỉ để đồng bộ, nhận lệnh đã yêu cầu và báo trạng thái.
 - pnpm Workspaces **kèm Turborepo**. Ba môi trường local, staging, production. Nhánh tính năng, PR, kiểm tra CI và triển khai sau merge.
 - Website và Windows là hai kênh thông báo V1. Email hoãn đến khi có domain. Gửi hồ sơ là nghiệp vụ riêng với quyền riêng.
@@ -51,7 +53,7 @@ Các mã Q giúp đối chiếu với buổi thiết kế. Khi có thay đổi, 
 |---|---|
 | 1 · Q1–Q7 | Website truy cập 24/7, worker chạy khi laptop bật và agent hoạt động. Cá nhân trước rồi mở rộng người dùng. Không phát sinh phí, tài khoản Facebook riêng, Codex CLI với ChatGPT hiện có. Cân bằng sử dụng thật và portfolio. Tự quản lý worker, dùng dịch vụ cloud cho web và dữ liệu. |
 | 2 · Q8–Q16 | Chấp nhận chờ khi dịch vụ nghỉ. Hono. Chỉ đồng bộ bài tuyển và dữ liệu nghiệp vụ. Lệnh từ xa theo danh sách cố định. Có nguồn chung và riêng, invite-only. Mở agent thủ công, có tray. Web responsive và demo public. |
-| 3 · Q17–Q25 | D1, Workers + Static Assets, Google OAuth với email allowlist, Tauri + sidecar, SQLite hoạt động khi mất cloud, polling 30 giây. Hồ sơ cấu trúc và PDF trên cloud riêng tư. Chọn dashboard, Windows và email, sau đó hoãn email ở Q34. Chấp nhận nhập thẻ trong giới hạn ngân sách. |
+| 3 · Q17–Q25 | D1, Workers + Static Assets, Google OAuth với email allowlist, Tauri + sidecar, SQLite hoạt động khi mất cloud, polling 30 giây. Hồ sơ cấu trúc và PDF trên cloud riêng tư. M7 chốt D1 BLOB thay R2. Chọn dashboard, Windows và email, sau đó hoãn email ở Q34. Chấp nhận nhập thẻ trong giới hạn ngân sách. |
 | 4 · Q26–Q35 | Chia quyền sở hữu dữ liệu theo nhóm. Nhiều thiết bị, một primary, ghép bằng mã. Collector và analyzer độc lập, chỉ tìm khi được yêu cầu. Lượt đầu sau thời gian nghỉ dài có thể quét sâu. Lưu theo thời hạn, AI nhiều tầng và theo yêu cầu. Duyệt gợi ý từ feedback. Chờ domain cho email, xếp hàng AI khi agent offline. |
 | 5 · Q36–Q45 | Mở app rồi bấm Find Jobs. Thông báo và thu về tray. Discover mặc định, ba bố cục, phong cách Vercel, EN và VI. Ba chế độ ứng tuyển theo nguồn. CV Builder và LaTeX. Tách Needs More Info. Hỗ trợ nhập thủ công từ text trước, mở rộng URL, PDF và ảnh sau. |
 | 6 · Q46–Q55 | V1.0 có quản lý CV và đơn cơ bản. Triển khai từng luồng hoàn chỉnh, pnpm + Turborepo, TypeScript strict, local/staging/production, nhánh tính năng và PR qua CI. Installer Windows, demo tương tác lưu cục bộ, landing page sau dashboard. Giữ tên Jobs Finder. |

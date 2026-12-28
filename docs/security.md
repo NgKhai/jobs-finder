@@ -21,7 +21,7 @@ Render text an toàn, kiểm tra scheme link và mở nguồn ngoài trong brows
 
 ## CV và gửi hồ sơ
 
-R2 private, không xuất public link cố định. Mỗi lượt tải kiểm tra chủ sở hữu. Không ghi PDF vào log, cache demo hoặc artifact CI. Hạn chế quyền agent ở phạm vi đã cấp. Dữ liệu cá nhân trong CV không được dùng làm dữ liệu mẫu.
+PDF trong D1 BLOB riêng tư, tối đa 1.500.000 byte, ghi một lần qua API có CSRF. Không xuất link công khai. Mỗi lượt tải kiểm tra chủ sở hữu. Không ghi PDF vào log, cache demo hoặc artifact CI. Hạn chế quyền agent ở phạm vi đã cấp. Dữ liệu cá nhân trong CV không được dùng làm dữ liệu mẫu.
 
 Khi triển khai gửi hồ sơ, quyền gửi thư tách khỏi đăng nhập. Mặc định Assisted có preview. Trước khi gửi, xác minh job, nguồn, địa chỉ nhận, CV version, nội dung, thời hạn phê duyệt và khóa chống gửi lặp. Nếu gửi xong nhưng thiếu xác nhận, ghi trạng thái cần đối soát. Không retry mù. V1 không xếp hàng gửi hồ sơ thật.
 

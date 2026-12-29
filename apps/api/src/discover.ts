@@ -23,6 +23,9 @@ routes.get('/', async (c) => {
   const conditions = ['j.snapshot=?'];
   const values = [c.var.actor, snapshot];
   const f = result.data;
+  if (view !== 'saved' && view !== 'hidden')
+    conditions.push(`NOT EXISTS (SELECT 1 FROM board_roles br JOIN board_listings bl USING(snapshot,external_id)
+ WHERE br.snapshot=j.snapshot AND br.job_id=j.id AND (br.active=0 OR (bl.metadata->>'$.expiresAt')<=strftime('%Y-%m-%dT%H:%M:%fZ','now')))`);
   if (f.runId) {
     conditions.push(
       'EXISTS (SELECT 1 FROM run_jobs r WHERE r.user_id=?1 AND r.job_id=j.id AND r.run_id=?)',

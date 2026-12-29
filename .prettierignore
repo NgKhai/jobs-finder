@@ -8,6 +8,7 @@ data/
 pnpm-lock.yaml
 *.md
 groups.json
+boards.json
 apps/worker/analysis.test.js
 apps/worker/collector.test.js
 apps/worker/codex.test.js

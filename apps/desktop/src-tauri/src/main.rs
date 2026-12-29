@@ -74,6 +74,10 @@ fn workspace() -> std::io::Result<std::path::PathBuf> {
         fs::create_dir_all(root.join("data"))?;
         for (path, sample) in [
             (
+                "boards.example.json",
+                include_str!("../../../../boards.example.json"),
+            ),
+            (
                 "groups.example.json",
                 include_str!("../../../../groups.example.json"),
             ),

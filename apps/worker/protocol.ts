@@ -34,6 +34,6 @@ export type Status = Progress & {
   requestId: number;
   busy: boolean;
   finished: boolean;
-  ready: { edge: boolean; codex: boolean; profile: boolean; total: number };
+  ready: { boardCount?: number; edge: boolean; codex: boolean; profile: boolean; total: number };
   recent: { started: number; status: string; fresh: number }[];
 };

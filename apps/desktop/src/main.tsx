@@ -31,7 +31,10 @@ function Agent() {
   const ready = s?.ready;
   const busy = s?.busy,
     paused = s?.phase === 'Paused';
-  const canRun = ready?.edge && ready.codex && ready.profile && (ready.total > 0 || !!link?.linked);
+  const canRun =
+    ready?.codex &&
+    (ready.boardCount || (ready.edge && ready.profile)) &&
+    (ready.total > 0 || !!link?.linked);
   const stats = [
     ['Encountered', s?.seen],
     ['Known', s?.known],
@@ -83,7 +86,7 @@ function Agent() {
         {s && busy ? (
           <>
             <p>
-              Group {s.group} of {s.total} · {s.active} in analysis
+              Source {s.group} of {s.total} · {s.active} in analysis
             </p>
             <progress max={s.total || 1} value={s.reasons.length} />
             <div className="actions">
@@ -154,9 +157,10 @@ function Agent() {
           <hr />
           <h2>Local setup</h2>
           <p>
-            Open your workspace, save groups.example.json as groups.json with your groups, and save
-            data/profile.example.json as data/profile.json with your own skills. Sign in with the
-            dedicated Edge window. Facebook checks the session during a scan.
+            For website scans, configure boards.json in your workspace. For Facebook, save
+            groups.example.json as groups.json with your groups, and save data/profile.example.json as
+            data/profile.json with your own skills. Sign in with the dedicated Edge window. Facebook
+            checks the session during a scan.
           </p>
           <p>
             Sign in using <code>codex login</code>. Scans send redacted job text and profile fields to

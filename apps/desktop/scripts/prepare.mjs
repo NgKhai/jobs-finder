@@ -53,6 +53,7 @@ for (const path of [
 copyFileSync('scripts/recovery.mjs', runtime + 'recovery.mjs');
 for (const name of [
   'agent.ts',
+  'boards.ts',
   'analysis.ts',
   'cloud.ts',
   'codex.ts',

@@ -1,0 +1,33 @@
+[
+  {
+    "provider": "topcv",
+    "enabled": false,
+    "details": false,
+    "store": false,
+    "match": false,
+    "sync": false,
+    "locations": ["Hồ Chí Minh", "Ho Chi Minh", "HCMC"],
+    "limit": 10,
+    "searches": ["tim-viec-lam-backend-developer-tai-ho-chi-minh-kl2"]
+  },
+  {
+    "provider": "vietnamworks",
+    "enabled": false,
+    "details": false,
+    "store": false,
+    "match": false,
+    "sync": false,
+    "locations": ["Hồ Chí Minh", "Ho Chi Minh", "HCMC"],
+    "limit": 10
+  },
+  {
+    "provider": "saramin",
+    "enabled": false,
+    "details": false,
+    "store": false,
+    "match": false,
+    "sync": false,
+    "locations": ["Hồ Chí Minh", "Ho Chi Minh", "HCMC"],
+    "limit": 10
+  }
+]

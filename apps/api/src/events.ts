@@ -1,4 +1,4 @@
-import { envelope, type Payload } from '@jobs/contracts';
+import { boardOrigins, envelope, type Payload } from '@jobs/contracts';
 import { priorities, searchKey } from '@jobs/shared';
 import { digest } from './access';
 export async function hex(value: string) {
@@ -59,11 +59,35 @@ export async function initialize(db: D1Database, user: string, previous: string)
 async function contentWrites(
   db: D1Database,
   agent: Agent,
-  event: Extract<Payload, { type: 'content' }>,
+  input: Extract<Payload, { type: 'content' | 'listing' }>,
 ) {
   const q = stmt(db),
     s = agent.snapshot,
     u = agent.user_id;
+  const listing = input.type === 'listing' ? input : null;
+  const external = listing ? listing.provider + ':' + listing.externalId : '';
+  const event =
+    input.type === 'content'
+      ? input
+      : {
+          ...input,
+          sources: [
+            {
+              group: boardOrigins[input.provider],
+              url: input.url,
+              run: input.run,
+              firstSeenAt: input.firstSeenAt,
+            },
+          ],
+        };
+  if (listing) {
+    const last = await q(
+      'SELECT observed FROM board_listings WHERE snapshot=? AND external_id=?',
+      s,
+      external,
+    ).first<number>('observed');
+    if (last !== null && last > listing.observed) return [];
+  }
   const hash = await hex(event.text.replace(/\s+/g, ' ').toLowerCase());
   const first = event.sources.map((x) => x.firstSeenAt).sort()[0]!;
   const titles = new Map<string, number>();
@@ -72,7 +96,15 @@ async function contentWrites(
       const title = searchKey(r.title),
         ordinal = titles.get(title) ?? 0;
       titles.set(title, ordinal + 1);
-      const id = await hex(JSON.stringify([hash, title, ordinal]));
+      const id = await hex(
+        JSON.stringify(
+          listing
+            ? event.roles.length === 1
+              ? [external]
+              : [external, title, ordinal]
+            : [hash, title, ordinal],
+        ),
+      );
       const needs =
         r.title === 'Chưa rõ vị trí' ||
         (!r.experience && !r.location && (!r.skills || event.text.length < 180));
@@ -86,7 +118,9 @@ async function contentWrites(
     }),
   );
   const roles = JSON.stringify(jobs);
-  const urls = JSON.stringify(event.sources.map((x) => ({ ...x, id: x.url.split('/').at(-2) })));
+  const urls = JSON.stringify(
+    event.sources.map((x) => ({ ...x, id: external || x.url.split('/').at(-2) })),
+  );
   const old = await q('SELECT 1 FROM post_contents WHERE snapshot=? AND hash=?', s, hash).first();
   const writes = [
     q("INSERT OR IGNORE INTO sources SELECT ?,value->>'$.group' FROM json_each(?)", s, urls),
@@ -98,7 +132,7 @@ async function contentWrites(
       urls,
     ),
     q(
-      `INSERT OR IGNORE INTO jobs SELECT ?,value->>'$.id',value->>'$.title',nullif(value->>'$.location',''),nullif(value->>'$.experience',''),nullif(value->>'$.skills',''),?,trim((value->>'$.search')||' '||?),value->>'$.needs' FROM json_each(?)`,
+      `INSERT INTO jobs SELECT ?,value->>'$.id',value->>'$.title',nullif(value->>'$.location',''),nullif(value->>'$.experience',''),nullif(value->>'$.skills',''),?,trim((value->>'$.search')||' '||?),value->>'$.needs' FROM json_each(?) WHERE 1 ON CONFLICT(snapshot,id) DO ${listing ? 'UPDATE SET title=excluded.title,location=excluded.location,experience=excluded.experience,skills=excluded.skills,search_text=excluded.search_text,needs_info=excluded.needs_info' : 'NOTHING'}`,
       s,
       first,
       searchKey(event.text),
@@ -117,6 +151,34 @@ async function contentWrites(
       roles,
     ),
   ];
+  if (listing) {
+    writes.splice(
+      3,
+      0,
+      q(
+        "DELETE FROM job_sources WHERE snapshot=? AND job_id IN (SELECT value->>'$.id' FROM json_each(?))",
+        s,
+        roles,
+      ),
+      q(
+        'INSERT INTO board_listings VALUES(?,?,?,?,?) ON CONFLICT(snapshot,external_id) DO UPDATE SET metadata=excluded.metadata,observed=excluded.observed',
+        s,
+        external,
+        listing.provider,
+        JSON.stringify(listing.metadata),
+        listing.observed,
+      ),
+    );
+    writes.push(
+      q('UPDATE board_roles SET active=0 WHERE snapshot=? AND external_id=?', s, external),
+      q(
+        "INSERT OR REPLACE INTO board_roles SELECT ?,value->>'$.id',?,1 FROM json_each(?)",
+        s,
+        external,
+        roles,
+      ),
+    );
+  }
   if (!old)
     writes.push(
       q(
@@ -186,7 +248,9 @@ export async function receive(db: D1Database, a: Agent, data: unknown) {
     const writes = [
       q('INSERT INTO sync_receipts VALUES(?,?,?,?,?)', a.id, id, generation, hash, version),
     ];
-    if (p.type === 'content') {
+    if (p.type === 'listing') {
+      writes.push(...(await contentWrites(db, a, p)));
+    } else if (p.type === 'content') {
       if (p.sources.some((x) => !groups.has(x.group) || !x.url.startsWith(x.group + 'posts/'))) {
         receipts.push({ id, status: 'invalid' });
         continue;

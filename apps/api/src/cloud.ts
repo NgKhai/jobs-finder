@@ -293,6 +293,7 @@ device.get('/config', async (c) => {
   return c.json({
     version: a.version,
     generation: a.generation,
+    listingProtocol: 2,
     threshold: a.threshold,
     profile: JSON.parse(a.profile ?? 'null'),
     preferences: JSON.parse(prefs ?? '{}'),

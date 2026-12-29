@@ -1,8 +1,17 @@
 # Jobs Finder
 
-Tìm việc từ nhóm Facebook, gộp bài đăng trùng và đối chiếu từng vị trí với CV bằng Codex CLI. Monorepo dùng pnpm Workspaces và Turborepo.
+Tìm việc từ nhóm Facebook, TopCV, VietnamWorks và Saramin, gộp bài đăng trùng và đối chiếu từng vị trí với CV bằng Codex CLI. Monorepo dùng pnpm Workspaces và Turborepo.
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
+
+## Milestone 9 và 10 · Nguồn tuyển dụng trực tiếp
+
+[Hướng dẫn cấu hình và đồng bộ](docs/job-boards.md) · [Khảo sát 7 website](docs/job-board-survey.md)
+
+- Tạo `boards.json` từ [mẫu](boards.example.json). Ba nguồn mặc định tắt. Bật từng quyền theo phạm vi được phép. Cấu hình và dữ liệu cá nhân nằm ngoài Git.
+- Chạy `pnpm agent --boards-only` để quét website hoặc `pnpm agent` để quét cả nhóm Facebook đã cấu hình. Desktop dùng cùng agent. Không cần Edge cho website.
+- Dùng `data/profile.json` cho CLI. Mở `data/agent-report.json` xem kết quả và link đang chờ. Chỉ Desktop đã ghép máy và API hỗ trợ giao thức 2 mới đồng bộ tin website khi cho phép.
+- Cần cập nhật API và Desktop để dùng chức năng mới. Bộ cài v1.0.0 trước đây chỉ hỗ trợ Facebook.
 
 ## Milestone 8 · Phát hành Windows x64 và demo
 

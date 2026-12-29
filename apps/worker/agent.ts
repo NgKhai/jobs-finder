@@ -1,3 +1,5 @@
+import { boards, configure, collectBoard } from './boards.ts';
+import { boardOrigins } from '../../packages/contracts/src/cloud.ts';
 import { chromium, type Page, type BrowserContext } from 'playwright-core';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
@@ -18,12 +20,12 @@ function readFileSyncSafe() {
   try {
     return readFileSync('groups.json', 'utf8');
   } catch {
-    return '{"intervalMinutes":30,"scrolls":300,"postsPerGroup":100}';
+    return '{"groups":[],"intervalMinutes":30,"scrolls":300,"postsPerGroup":100}';
   }
 }
 export function settings() {
-  const config = parseConfig(JSON.parse(readFileSync('groups.json', 'utf8')));
-  if (!config.groups.length) throw Error('Missing groups');
+  const config = parseConfig(JSON.parse(readFileSyncSafe()));
+  if (!config.groups.length && !boards().length) throw Error('Missing groups');
   const profile = z
     .object({
       years: z.number(),
@@ -254,6 +256,8 @@ export async function scan(
   send: (s: Progress) => void,
   options: {
     group?: number;
+    boardsOnly?: boolean;
+    facebookOnly?: boolean;
     limit?: number;
     sources?: string[];
     profile?: import('./codex.ts').Profile;
@@ -280,7 +284,13 @@ export async function scan(
     config.groups = [source];
   }
   if (options.limit) config.postsPerGroup = Math.min(options.limit, config.postsPerGroup || 100);
-  state.total = config.groups.length;
+  const active = boards();
+  const selected = options.group || options.facebookOnly ? [] : active;
+  if (options.boardsOnly) {
+    if (!selected.length) throw Error('No enabled boards in boards.json');
+    config.groups = [];
+  }
+  state.total = config.groups.length + selected.length;
   mkdirSync('data', { recursive: true });
   const db = new Store('data/agent.sqlite', profile);
   const notify = () => {
@@ -294,6 +304,7 @@ export async function scan(
   }
   let context: BrowserContext | undefined;
   try {
+    configure(db, active);
     db.seed('data');
     db.db
       .prepare("INSERT INTO runs(id,started,status) VALUES (?,?,'Running')")
@@ -301,51 +312,95 @@ export async function scan(
     notify();
     await control.gate();
     if (!options.pendingOnly) {
-      context = await chromium.launchPersistentContext('data/edge', {
-        channel: 'msedge',
-        headless: true,
-        viewport: { width: 1366, height: 900 },
-      });
-      const close = () => void context?.close().catch(() => {});
-      control.abort.signal.addEventListener('abort', close, { once: true });
-      await control.gate();
-      const page = context.pages()[0] ?? (await context.newPage());
       state.phase = 'Collecting';
-      q.pump();
-      for (const group of config.groups) {
+      for (const source of selected) {
         await control.gate();
         state.group++;
         notify();
-        const previous = { ...state };
-        const reason = await readSource(page, group, config.scrolls, config.postsPerGroup, deep, q);
-        state.reasons.push(reason);
+        const before = { ...state },
+          url = boardOrigins[source.provider];
+        let reason;
+        try {
+          reason = await collectBoard(
+            { ...source, limit: Math.min(options.limit ?? 10, source.limit) },
+            db,
+            state,
+            control,
+            notify,
+            deep,
+          );
+        } catch (e) {
+          await control.gate();
+          reason = e instanceof Error && e.message.startsWith('HTTP ') ? e.message : 'Read error';
+        }
+        state.reasons.push(source.provider + ' · ' + reason);
         db.db.prepare('INSERT OR REPLACE INTO run_sources VALUES(?,?,?)').run(
           state.runId,
-          group,
+          url,
           JSON.stringify({
-            url: group,
+            url,
             reason,
-            seen: state.seen - previous.seen,
-            known: state.known - previous.known,
-            duplicate: state.duplicate - previous.duplicate,
-            fresh: state.fresh - previous.fresh,
+            seen: state.seen - before.seen,
+            known: state.known - before.known,
+            duplicate: state.duplicate - before.duplicate,
+            fresh: state.fresh - before.fresh,
           }),
         );
-        db.db
-          .prepare(
-            `INSERT INTO source_checkpoints(source,run_id,reason,last_success) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET run_id=excluded.run_id,reason=excluded.reason,last_success=coalesce(excluded.last_success,last_success)`,
-          )
-          .run(group, state.runId, reason, failed(reason) ? null : Date.now());
         notify();
+        q.pump();
       }
-      await context.close();
+
+      if (config.groups.length) {
+        context = await chromium.launchPersistentContext('data/edge', {
+          channel: 'msedge',
+          headless: true,
+          viewport: { width: 1366, height: 900 },
+        });
+        const close = () => void context?.close().catch(() => {});
+        control.abort.signal.addEventListener('abort', close, { once: true });
+        await control.gate();
+        const page = context.pages()[0] ?? (await context.newPage());
+        state.phase = 'Collecting';
+        q.pump();
+        for (const group of config.groups) {
+          await control.gate();
+          state.group++;
+          notify();
+          const previous = { ...state };
+          const reason = await readSource(page, group, config.scrolls, config.postsPerGroup, deep, q);
+          state.reasons.push(reason);
+          db.db.prepare('INSERT OR REPLACE INTO run_sources VALUES(?,?,?)').run(
+            state.runId,
+            group,
+            JSON.stringify({
+              url: group,
+              reason,
+              seen: state.seen - previous.seen,
+              known: state.known - previous.known,
+              duplicate: state.duplicate - previous.duplicate,
+              fresh: state.fresh - previous.fresh,
+            }),
+          );
+          db.db
+            .prepare(
+              `INSERT INTO source_checkpoints(source,run_id,reason,last_success) VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET run_id=excluded.run_id,reason=excluded.reason,last_success=coalesce(excluded.last_success,last_success)`,
+            )
+            .run(group, state.runId, reason, failed(reason) ? null : Date.now());
+          notify();
+        }
+        await context.close();
+      }
     }
     state.phase = 'Draining';
     notify();
     await q.drain();
-    state.phase = state.reasons.some(failed) || db.pending() ? 'Partial failure' : 'Completed';
+    state.phase =
+      state.reasons.some((x) => failed(x.split(' · ').at(-1)!)) || db.pending()
+        ? 'Partial failure'
+        : 'Completed';
   } catch (error) {
     state.phase = error instanceof LoginRequired ? 'Needs login' : 'Partial failure';
+    if (selected.length && !control.abort.signal.aborted) await q.drain().catch(() => {});
     if (state.phase === 'Partial failure') state.issue = 'Check Edge, database and connection';
   } finally {
     await context?.close().catch(() => {});
@@ -381,8 +436,12 @@ export async function scan(
   return state;
 }
 if (import.meta.main) {
-  const options: { group?: number; limit?: number } = {};
+  const options: { group?: number; limit?: number; boardsOnly?: boolean } = {};
   for (const arg of process.argv.slice(2)) {
+    if (arg === '--boards-only') {
+      options.boardsOnly = true;
+      continue;
+    }
     if (arg === '--deep') continue;
     const match = /^--(group|limit)=([1-9]\d*)$/.exec(arg);
     if (!match) throw Error('Expected --deep, --group=N or --limit=N');

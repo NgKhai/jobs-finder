@@ -1,6 +1,6 @@
 // A restored workspace never inherits a browser session or device identity.
 import { DatabaseSync, backup } from 'node:sqlite';
-import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -8,7 +8,11 @@ import assert from 'node:assert/strict';
 const [action, source, target] = process.argv.slice(2);
 if (!['backup', 'restore'].includes(action) || !source || !target)
   throw Error('Use backup|restore SOURCE NEW_DIRECTORY');
-const files = ['data/agent.sqlite', 'groups.json', 'data/profile.json'];
+const files = [
+  'data/agent.sqlite',
+  'data/profile.json',
+  ...['groups.json', 'boards.json'].filter((name) => existsSync(join(source, name))),
+];
 const digest = (root) =>
   Object.fromEntries(
     files.map((file) => [

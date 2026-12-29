@@ -113,7 +113,9 @@ function Details({
           className="flex items-center justify-between gap-3 border-b border-line py-2 hover:underline"
         >
           <span>
-            Facebook · {s.group.split('/').filter(Boolean).at(-1)}
+            {s.group.includes('facebook.com/')
+              ? 'Facebook · ' + s.group.split('/').filter(Boolean).at(-1)
+              : s.group.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}
             <small className="block text-subtle">
               {t('seen')} · {new Date(s.firstSeenAt).toLocaleString(i18n.language)}
             </small>

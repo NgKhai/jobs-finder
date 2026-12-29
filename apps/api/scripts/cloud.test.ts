@@ -61,6 +61,7 @@ it(
           secret: string;
           token: string;
           generation: number;
+          receipts: { status: string }[];
           posts: number;
           score: number;
           command: { id: string; lease: string };
@@ -163,6 +164,52 @@ it(
         expect(counts).toEqual({ roles: 750, urls: 600, contents: 491 });
         expect(stats.posts).toBe(670);
       } else expect(Number(counts?.roles)).toBeGreaterThan(snap.stats.roles);
+      if (!real) {
+        const listing = {
+          type: 'listing',
+          protocol: 2,
+          provider: 'topcv',
+          externalId: '123',
+          url: 'https://www.topcv.vn/viec-lam/backend/123.html',
+          firstSeenAt: new Date().toISOString(),
+          run: '',
+          observed: 1,
+          metadata: {
+            title: 'Backend',
+            employer: 'Test',
+            location: null,
+            postedAt: null,
+            expiresAt: null,
+            salary: null,
+            workMode: null,
+            seniority: null,
+          },
+          text: 'Backend test',
+          roles: snap.contents[0]!.entry.roles.slice(0, 1),
+        };
+        for (const [i, observed] of [1, 2, 1].entries()) {
+          const event = {
+            id: String(observed).repeat(64),
+            payload: { ...listing, observed, text: listing.text + observed },
+          };
+          const response = await send('events', {
+            generation,
+            version: config.version,
+            events: [event],
+          });
+          expect(response.receipts[0]!.status).toBe(i === 2 ? 'duplicate' : 'accepted');
+        }
+        const saved = await q(
+          'SELECT b.observed,c.body FROM board_listings b JOIN posts p USING(snapshot,external_id) JOIN post_contents c ON c.snapshot=p.snapshot AND c.hash=p.content_hash WHERE b.external_id=?',
+          'topcv:123',
+        ).first();
+        expect(saved).toMatchObject({ observed: 2, body: 'Backend test2' });
+        const active = await q(
+          'SELECT count(*) n FROM board_roles WHERE external_id=? AND active=1',
+          'topcv:123',
+        ).first();
+        expect(active).toMatchObject({ n: 1 });
+      }
       const command = { kind: 'SCAN_ALL', requestKey: crypto.randomUUID() };
       const queued = await api('commands', command, undefined, 202);
       expect(await api('commands', command, undefined, 202)).toEqual(queued);

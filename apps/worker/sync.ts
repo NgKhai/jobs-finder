@@ -1,11 +1,21 @@
+import { boards } from './boards.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { migrate } from '../../packages/local-database/src/migrate.ts';
-import { payload, cv, groupURL, quota, type Payload } from '../../packages/contracts/src/cloud.ts';
+import {
+  boardOrigins,
+  type Provider,
+  payload,
+  cv,
+  groupURL,
+  quota,
+  type Payload,
+} from '../../packages/contracts/src/cloud.ts';
 import { z } from 'zod';
 import { cacheKey, type Profile } from './codex.ts';
 
 export const configuration = z.object({
+  listingProtocol: z.literal(2).optional(),
   version: z.int(),
   generation: z.int(),
   profile: cv,
@@ -40,10 +50,18 @@ export function enqueue(db: DatabaseSync, device: string, c: Config, data: Paylo
     'INSERT INTO sync_outbox SELECT ?,?,?,?,?,0 WHERE NOT EXISTS(SELECT 1 FROM sync_outbox WHERE device=? AND generation=? AND event_id=? AND acked=1) ON CONFLICT DO NOTHING',
   ).run(device, c.generation, c.version, id, JSON.stringify(value), device, c.generation, id);
 }
+function permitted() {
+  return new Set(
+    boards()
+      .filter((c) => c.sync)
+      .map((c) => c.provider),
+  );
+}
 export function materialize(db: DatabaseSync, id: string, c: Config) {
   const own = !db.isTransaction;
   if (own) db.exec('BEGIN IMMEDIATE');
   try {
+    const enabled = c.listingProtocol === 2 ? permitted() : new Set<Provider>();
     const allowed = new Set(c.sources.map((x) => x.url));
     const messages = new Map<string, Extract<Payload, { type: 'content' }>>();
     const sourceRuns = new Map<string, string>();
@@ -75,6 +93,32 @@ export function materialize(db: DatabaseSync, id: string, c: Config) {
     }
     const push = (p: Payload) => enqueue(db, id, c, p);
     for (const p of messages.values()) push(p);
+    for (const r of db
+      .prepare(
+        `SELECT p.id,p.url,p.first_seen,c.content,c.cache_key,a.result,b.provider,b.external_id,b.metadata,b.observed
+ FROM board_queue b JOIN agent_posts p ON p.id=b.provider||':'||b.external_id JOIN agent_contents c ON p.hash=c.hash JOIN agent_cache a USING(cache_key)
+ WHERE b.sync=1 AND b.checked IS NOT NULL AND json_extract(a.result,'$.category')='hiring'`,
+      )
+      .all()) {
+      const provider = r.provider as Provider;
+      if (!enabled.has(provider) || cacheKey(String(r.content), profile) !== r.cache_key) continue;
+      const metadata = JSON.parse(String(r.metadata));
+      if (metadata.expiresAt && Date.parse(metadata.expiresAt) <= Date.now()) continue;
+      push({
+        type: 'listing',
+        protocol: 2,
+        provider,
+        externalId: String(r.external_id),
+        url: String(r.url),
+        metadata,
+        observed: Number(r.observed),
+        firstSeenAt: String(r.first_seen),
+        run: sourceRuns.get(String(r.id)) ?? '',
+        text: String(r.content),
+        roles: JSON.parse(String(r.result)).roles,
+      });
+    }
+    for (const provider of enabled) allowed.add(boardOrigins[provider]);
     for (const r of db
       .prepare('SELECT * FROM runs WHERE finished IS NOT NULL AND summary IS NOT NULL ORDER BY started')
       .all()) {
@@ -120,6 +164,21 @@ export type Transport = (path: string, data?: unknown) => Promise<unknown>;
 export async function flush(db: DatabaseSync, device: string, c: Config, send: Transport) {
   const scope = [device, c.generation, c.version] as const;
   let sent = 0;
+  const enabled = c.listingProtocol === 2 ? permitted() : new Set<Provider>();
+  for (const r of db
+    .prepare(
+      "SELECT event_id,payload FROM sync_outbox WHERE device=? AND generation=? AND version=? AND acked=0 AND json_extract(payload,'$.type')='listing'",
+    )
+    .all(...scope)) {
+    const value = JSON.parse(String(r.payload));
+    if (
+      !enabled.has(value.provider) ||
+      (value.metadata.expiresAt && Date.parse(value.metadata.expiresAt) <= Date.now())
+    )
+      db.prepare(
+        'DELETE FROM sync_outbox WHERE device=? AND generation=? AND version=? AND event_id=? AND acked=0',
+      ).run(...scope, r.event_id!);
+  }
   while (true) {
     const rows = db
       .prepare(

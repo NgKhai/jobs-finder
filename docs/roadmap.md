@@ -25,10 +25,15 @@ Làm thử đóng gói sidecar và đăng nhập OAuth sớm ở mốc 1 để p
 - Kanban, công ty, lịch phỏng vấn, follow-up, lịch sử trao đổi và thống kê phản hồi. Bổ sung nhập JD từ URL, PDF và screenshot theo khả năng xử lý an toàn.
 - Mở rộng quản lý CV, xử lý thiếu JD, gợi ý trùng và so sánh phiên bản. Tối ưu chi phí theo số liệu từ V1.0.
 
+## Sau 1.0 · Thu thập đa nguồn
+
+- M9 và M10 đã có [agent đa nguồn, SQLite và giao thức đồng bộ website](job-boards.md). Kiểm tra staging và phát hành bộ cài mới trước khi dùng với production.
+- M11 dự kiến nhận thông báo chính chủ khi có quyền. M12 dự kiến gom tin tương đương giữa các nền tảng và mở rộng bộ lọc dashboard. Xem [khảo sát](job-board-survey.md).
+
 ## V2.0 · Trợ lý ứng tuyển
 
 - CV Builder, LaTeX, biên dịch PDF, diff, thư ứng tuyển và xác minh dữ kiện. Assisted mặc định khi gửi thật được triển khai. Automatic theo từng nguồn, có quyền rõ ràng và lịch sử.
-- Tích hợp thêm LinkedIn, TopCV, JobsGO và Threads sau khi kiểm tra phương thức truy cập được phép. Không hứa hỗ trợ mọi nguồn ngay từ V1.
+- Tích hợp thêm LinkedIn, JobsGO và Threads sau khi kiểm tra phương thức truy cập được phép. Không hứa hỗ trợ mọi nguồn ngay từ V1.
 - Xem xét nguồn chung cho nhiều tài khoản, cập nhật installer tự động và thông báo email sau khi có domain. Không gộp quyền Google login với quyền gửi email.
 
 ## Các điểm phải xác minh bằng thử nghiệm

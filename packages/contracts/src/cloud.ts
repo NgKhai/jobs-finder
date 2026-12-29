@@ -66,7 +66,50 @@ const source = z.object({
   run: z.string().max(80),
 });
 const counters = z.object({ seen: count, known: count, duplicate: count, fresh: count });
+export const boardOrigins = {
+  topcv: 'https://www.topcv.vn/',
+  vietnamworks: 'https://www.vietnamworks.com/',
+  saramin: 'https://saramin.vn/',
+} as const;
+export const provider = z.enum(['topcv', 'vietnamworks', 'saramin']);
+export type Provider = z.infer<typeof provider>;
+const paths = {
+  topcv: /^viec-lam\/[a-z0-9-]+\/(\d+)\.html$/,
+  vietnamworks: /^[a-z0-9-]+-(\d+)-jv$/,
+  saramin: /^viec-lam\/[a-z0-9-]+-(\d{8}-\d{5})$/,
+};
+export function listingId(p: Provider, url: string) {
+  const origin = boardOrigins[p];
+  if (url.length > 600 || !url.startsWith(origin)) return;
+  return paths[p].exec(url.slice(origin.length))?.[1];
+}
+export const boardMetadata = z.object({
+  title: short.min(1),
+  employer: short.nullable(),
+  location: short.nullable(),
+  salary: short.nullable(),
+  workMode: short.nullable(),
+  seniority: short.nullable(),
+  postedAt: z.iso.datetime().nullable(),
+  expiresAt: z.iso.datetime().nullable(),
+});
+const listing = z
+  .object({
+    type: z.literal('listing'),
+    protocol: z.literal(2),
+    provider,
+    externalId: z.string().max(50),
+    url: z.string(),
+    firstSeenAt: z.iso.datetime(),
+    run: z.string().max(80),
+    observed: count,
+    metadata: boardMetadata,
+    text: z.string().min(1).max(100000),
+    roles: z.array(role).min(1).max(20),
+  })
+  .refine((x) => listingId(x.provider, x.url) === x.externalId);
 export const payload = z.discriminatedUnion('type', [
+  listing,
   z.object({
     type: z.literal('content'),
     text: z.string().min(1).max(100000),
@@ -88,7 +131,14 @@ export const payload = z.discriminatedUnion('type', [
       tokens: count,
       calls: count,
     }),
-    sources: z.array(counters.extend({ url: groupURL, reason: short })).max(200),
+    sources: z
+      .array(
+        counters.extend({
+          url: z.union([groupURL, z.enum(Object.values(boardOrigins))]),
+          reason: short,
+        }),
+      )
+      .max(200),
   }),
   z.object({
     type: z.literal('usage'),

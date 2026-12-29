@@ -41,3 +41,5 @@ Thumbs.db
 .DS_Store
 
 apps/desktop/src-tauri/runtime/
+
+boards.json

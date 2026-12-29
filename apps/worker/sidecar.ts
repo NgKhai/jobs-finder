@@ -1,3 +1,4 @@
+import { boards } from './boards.ts';
 import { Cloud, type Job, type Result } from './cloud.ts';
 import { connect, effectiveProfile } from './sync.ts';
 import { model, deepAnalysis } from './codex.ts';
@@ -36,10 +37,12 @@ let quitting = false;
 let current = initial();
 let requestId = 0;
 function checks() {
-  let total = 0,
+  let boardCount = 0,
+    total = 0,
     codex = false;
   try {
-    total = settings().config.groups.length;
+    boardCount = boards().length;
+    total = settings().config.groups.length + boardCount;
   } catch {
     total = 0;
   }
@@ -55,7 +58,7 @@ function checks() {
     process.env.LOCALAPPDATA,
   ].some((p) => p && existsSync(p + '/Microsoft/Edge/Application/msedge.exe'));
   const profile = existsSync('data/edge/Default');
-  return { total, codex, edge, profile };
+  return { boardCount, total, codex, edge, profile };
 }
 function history() {
   if (!existsSync('data/agent.sqlite')) return [];
@@ -125,8 +128,13 @@ async function run(action: string, job?: Job) {
         options.sources = [source.url];
       }
       const pendingOnly = job?.kind === 'ANALYZE_PENDING';
-      if (options.sources?.length === 0 && !pendingOnly) throw Error('No sources');
-      await scan(c, action === 'deep', progress, { ...options, pendingOnly, remote: !!job });
+      if (options.sources?.length === 0 && !pendingOnly && !boards().length) throw Error('No sources');
+      await scan(c, action === 'deep', progress, {
+        ...options,
+        facebookOnly: job?.kind === 'SCAN_SOURCE',
+        pendingOnly,
+        remote: !!job,
+      });
       cloud.recheck = true;
       if (cloud.auth) cloud.schedule(500);
     }

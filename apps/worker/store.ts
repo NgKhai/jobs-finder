@@ -95,9 +95,13 @@ export class Store {
     });
   }
   refresh() {
-    this.db
-      .exec(`DELETE FROM pending_analysis WHERE cache_key NOT IN (SELECT cache_key FROM agent_contents JOIN agent_posts USING(hash));
- INSERT OR IGNORE INTO pending_analysis(cache_key) SELECT cache_key FROM agent_contents JOIN agent_posts USING(hash) WHERE cache_key NOT IN (SELECT cache_key FROM agent_cache)`);
+    const eligible = `SELECT cache_key FROM agent_contents JOIN agent_posts p USING(hash)
+ WHERE instr(p.id,':')=0 OR EXISTS (
+ SELECT 1 FROM board_queue b WHERE b.provider=substr(p.id,1,instr(p.id,':')-1)
+ AND b.external_id=substr(p.id,instr(p.id,':')+1) AND b.ai=1 AND b.checked IS NOT NULL
+ AND coalesce(json_extract(b.metadata,'$.expiresAt'),'9999')>strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
+    this.db.exec(`DELETE FROM pending_analysis WHERE cache_key NOT IN (${eligible});
+ INSERT OR IGNORE INTO pending_analysis(cache_key) SELECT cache_key FROM (${eligible}) WHERE cache_key NOT IN (SELECT cache_key FROM agent_cache)`);
   }
   cached(key: string) {
     return !!this.db.prepare('SELECT 1 FROM agent_cache WHERE cache_key=?').get(key);
@@ -164,7 +168,7 @@ export class Store {
     const map = new Map<string, Entry>();
     for (const r of this.db
       .prepare(
-        'SELECT hash,content,result,url,source,first_seen FROM agent_posts JOIN agent_contents USING(hash) JOIN agent_cache USING(cache_key) ORDER BY first_seen',
+        `SELECT hash,content,result,url,source,first_seen FROM agent_posts p JOIN agent_contents USING(hash) JOIN agent_cache USING(cache_key) WHERE instr(p.id,':')=0 OR EXISTS (SELECT 1 FROM board_queue b WHERE p.id=b.provider||':'||b.external_id AND b.accepted=1 AND coalesce(json_extract(b.metadata,'$.expiresAt'),'9999')>strftime('%Y-%m-%dT%H:%M:%fZ','now')) ORDER BY first_seen`,
       )
       .all()) {
       const h = String(r.hash);
@@ -192,6 +196,11 @@ export class Store {
       }
     const possibleDuplicates = [...signatures.values()].filter((s) => s.size > 1).map((s) => [...s]);
     return {
+      pendingLinks: this.db
+        .prepare(
+          "SELECT provider, external_id AS externalId,url,'link' AS completeness FROM board_queue WHERE checked IS NULL ORDER BY observed, rowid",
+        )
+        .all(),
       possibleDuplicates,
       entries: [...map]
         .map(([id, e]) => ({ id, ...e }))

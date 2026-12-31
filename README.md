@@ -4,6 +4,13 @@ Tìm việc từ nhóm Facebook, TopCV, VietnamWorks và Saramin, gộp bài đ�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
+## Milestone 11 · Job Alert qua Gmail
+
+- [Kết nối Gmail và thử thư mẫu](docs/email-alerts.md) · [Cấu hình mẫu](email.example.json)
+- Trên Windows, nhập OAuth client Desktop bằng `pnpm gmail import <file>` rồi chạy `pnpm gmail connect`. Quyền đọc Gmail độc lập với đăng nhập dashboard.
+- Tạo `email.json` từ mẫu, chọn nguồn và bật `enabled`. Chạy `pnpm agent --email-only` hoặc quét cùng các nguồn khác từ Desktop. Chỉ chạy khi có lệnh.
+- Tin thiếu JD nằm ở `pendingLinks` trong báo cáo local. Matching và đồng bộ dữ liệu từ email mặc định tắt. Worker không gửi thư hay nộp CV.
+
 ## Milestone 9 và 10 · Nguồn tuyển dụng trực tiếp
 
 [Hướng dẫn cấu hình và đồng bộ](docs/job-boards.md) · [Khảo sát 7 website](docs/job-board-survey.md)

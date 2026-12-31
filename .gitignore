@@ -43,3 +43,9 @@ Thumbs.db
 apps/desktop/src-tauri/runtime/
 
 boards.json
+
+email.json
+client_secret*.json
+*.dpapi
+*.eml
+*.mbox

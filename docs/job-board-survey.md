@@ -75,6 +75,8 @@ Dùng HTTP GET ẩn danh từ laptop cho các trang công khai được nêu dư
 
 ### M11 – Bổ sung nguồn thông báo và đối tác
 
+Xem [phạm vi triển khai và cách kiểm thử](email-alerts.md).
+
 - Ưu tiên ITviec, LinkedIn, CareerViet. JobsGO chờ xác minh kênh. Đề xuất hộp thư riêng nhận thông báo hoặc chuyển tiếp có lọc. Kết nối một lần, chỉ xử lý thư mới khi bấm quét. Không yêu cầu quyền gửi thư, không dùng đăng nhập Google của dashboard làm quyền đọc mail.
 - Mỗi thư có thể chứa nhiều tin. Chống trùng theo message ID và ID job. Không tải ảnh theo dõi, không mở tùy tiện link rút gọn. Kiểm tra tên miền và chuyển hướng, loại token cá nhân khỏi URL lưu. Không đẩy nguyên email, cookie, token hoặc hồ sơ trình duyệt lên D1.
 - Khi không có JD đầy đủ, chỉ hiển thị trường thực có cùng link. Chỉ bổ sung từ feed hoặc trang nhà tuyển dụng được phép và có bằng chứng cùng vị trí. Nếu không muốn kết nối email, bỏ qua phần này, chấp nhận thiếu nguồn.

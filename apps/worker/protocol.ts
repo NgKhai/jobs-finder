@@ -34,6 +34,20 @@ export type Status = Progress & {
   requestId: number;
   busy: boolean;
   finished: boolean;
-  ready: { boardCount?: number; edge: boolean; codex: boolean; profile: boolean; total: number };
+  ready: {
+    gmail?: {
+      configured: boolean;
+      connected: boolean;
+      providers: string[];
+      count: number;
+      connecting: boolean;
+      error: string;
+    };
+    boardCount?: number;
+    edge: boolean;
+    codex: boolean;
+    profile: boolean;
+    total: number;
+  };
   recent: { started: number; status: string; fresh: number }[];
 };

@@ -1,5 +1,7 @@
 # Jobs Finder · Tài liệu sản phẩm và kỹ thuật
 
+**M11** · [Kết nối Gmail, đọc Job Alert và kiểm tra JD](email-alerts.md)
+
 **M9 và M10** · [Quét website và đồng bộ](job-boards.md) · [Khảo sát các nguồn](job-board-survey.md)
 
 **M8** · [Bộ cài Windows, demo và khôi phục](release.md) · [Ghi chú 1.0.0](release-notes.md). Dùng hướng dẫn này cho bản cài, kể cả khi chuyển từ kho chạy bằng mã nguồn.

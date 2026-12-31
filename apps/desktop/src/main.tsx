@@ -33,7 +33,7 @@ function Agent() {
     paused = s?.phase === 'Paused';
   const canRun =
     ready?.codex &&
-    (ready.boardCount || (ready.edge && ready.profile)) &&
+    (ready.gmail?.count || ready.boardCount || (ready.edge && ready.profile)) &&
     (ready.total > 0 || !!link?.linked);
   const stats = [
     ['Encountered', s?.seen],
@@ -154,6 +154,31 @@ function Agent() {
               </button>
             ) : null}
           </div>
+          <hr />
+          <h2>Gmail · Job Alerts</h2>
+          <p>
+            {ready?.gmail?.connecting
+              ? 'Waiting for Google…'
+              : ready?.gmail?.connected
+                ? 'Connected · ' + (ready.gmail.providers?.join(', ') || 'no sources enabled')
+                : 'Disconnected'}
+          </p>
+          <p>
+            Read-only Gmail access covers the mailbox. Scans search enabled job senders. Configure
+            email.json in your workspace.
+          </p>
+          {!ready?.gmail?.configured && (
+            <p>
+              Import your Desktop client with <code>pnpm gmail import &lt;file&gt;</code> first.
+            </p>
+          )}
+          <button
+            disabled={busy || !ready?.gmail?.configured || ready.gmail.connecting}
+            onClick={() => act(ready?.gmail?.connected ? 'gmail-disconnect' : 'gmail-connect')}
+          >
+            {ready?.gmail?.connected ? 'Forget Gmail locally' : 'Connect Gmail'}
+          </button>
+          {ready?.gmail?.error && <p role="alert">{ready.gmail.error}</p>}
           <hr />
           <h2>Local setup</h2>
           <p>

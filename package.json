@@ -25,6 +25,8 @@
     "db:seed": "pnpm --filter @jobs/api seed && pnpm --filter @jobs/local-database seed && node apps/api/scripts/import-data.ts --fixture",
     "db:import:d1": "node apps/api/scripts/import-d1.ts",
     "db:import": "node apps/api/scripts/import-data.ts",
+    "email:inspect": "node apps/worker/eml.ts",
+    "gmail": "node apps/worker/gmail.ts",
     "agent": "node apps/worker/agent.ts",
     "worker:scan": "node apps/worker/worker.ts scan",
     "worker:analyze": "node apps/worker/worker.ts analyze",

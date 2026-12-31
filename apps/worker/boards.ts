@@ -1,7 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import { boardMetadata, boardOrigins, listingId, provider } from '../../packages/contracts/src/cloud.ts';
+import {
+  boardMetadata,
+  boardOrigins,
+  listingId,
+  boardProvider as provider,
+} from '../../packages/contracts/src/cloud.ts';
 import type { Store } from './store.ts';
 import type { Control } from './agent.ts';
 import type { Progress } from './protocol.ts';
@@ -59,7 +64,7 @@ export function boards(path = 'boards.json') {
     .filter((x) => x.enabled);
 }
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
-function plain(s: string) {
+export function plain(s: string) {
   return s
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(#x[\da-f]+|#\d+|amp|nbsp|lt|gt|quot|apos);/gi, (_, k: string) => {

@@ -7,8 +7,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "playwright-core": "1.66.1",
     "@jobs/prompts": "workspace:*",
+    "playwright-core": "1.66.1",
+    "postal-mime": "^2.7.6",
     "zod": "^4.3"
   },
   "devDependencies": {

@@ -11,7 +11,7 @@ if (!['backup', 'restore'].includes(action) || !source || !target)
 const files = [
   'data/agent.sqlite',
   'data/profile.json',
-  ...['groups.json', 'boards.json'].filter((name) => existsSync(join(source, name))),
+  ...['groups.json', 'boards.json', 'email.json'].filter((name) => existsSync(join(source, name))),
 ];
 const digest = (root) =>
   Object.fromEntries(

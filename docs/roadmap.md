@@ -28,7 +28,8 @@ Làm thử đóng gói sidecar và đăng nhập OAuth sớm ở mốc 1 để p
 ## Sau 1.0 · Thu thập đa nguồn
 
 - M9 và M10 đã có [agent đa nguồn, SQLite và giao thức đồng bộ website](job-boards.md). Kiểm tra staging và phát hành bộ cài mới trước khi dùng với production.
-- M11 dự kiến nhận thông báo chính chủ khi có quyền. M12 dự kiến gom tin tương đương giữa các nền tảng và mở rộng bộ lọc dashboard. Xem [khảo sát](job-board-survey.md).
+- M11 đã có [Job Alert qua Gmail](email-alerts.md) trên Windows. Cần kiểm chứng mẫu thư thực nhận từng nguồn trước khi bật matching và đồng bộ rộng rãi.
+- M12 dự kiến gom tin tương đương giữa các nền tảng và mở rộng bộ lọc dashboard. Xem [khảo sát](job-board-survey.md).
 
 ## V2.0 · Trợ lý ứng tuyển
 

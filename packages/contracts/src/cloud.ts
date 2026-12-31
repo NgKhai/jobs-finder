@@ -70,10 +70,21 @@ export const boardOrigins = {
   topcv: 'https://www.topcv.vn/',
   vietnamworks: 'https://www.vietnamworks.com/',
   saramin: 'https://saramin.vn/',
+  linkedin: 'https://www.linkedin.com/',
+  itviec: 'https://itviec.com/',
+  careerviet: 'https://careerviet.vn/',
+  jobsgo: 'https://jobsgo.vn/',
 } as const;
-export const provider = z.enum(['topcv', 'vietnamworks', 'saramin']);
+export const boardProvider = z.enum(['topcv', 'vietnamworks', 'saramin']);
+export const mailProvider = z.enum(['linkedin', 'itviec', 'careerviet', 'jobsgo']);
+export const provider = z.enum([...boardProvider.options, ...mailProvider.options]);
 export type Provider = z.infer<typeof provider>;
 const paths = {
+  linkedin: /^jobs\/view\/(\d{5,16})\/$/,
+  itviec: /^(?:it-jobs|viec-lam-it)\/[a-z0-9-]+-(\d{3,16})$/,
+  careerviet:
+    /^(?:vi|en)\/(?:search-job|tim-viec-lam|search-jobs)\/[a-z0-9-]+\.([A-Z0-9]{8})(?:\.html)?$/,
+  jobsgo: /^viec-lam\/[a-z0-9-]+-(\d{6,16})\.html$/,
   topcv: /^viec-lam\/[a-z0-9-]+\/(\d+)\.html$/,
   vietnamworks: /^[a-z0-9-]+-(\d+)-jv$/,
   saramin: /^viec-lam\/[a-z0-9-]+-(\d{8}-\d{5})$/,

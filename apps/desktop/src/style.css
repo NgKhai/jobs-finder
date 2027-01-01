@@ -167,7 +167,7 @@ b {
   border-top: 1px solid #edf2f1;
 }
 .reason {
-  display: inline-block;
+  display: block;
   padding-right: 8px;
 }
 p:last-child {

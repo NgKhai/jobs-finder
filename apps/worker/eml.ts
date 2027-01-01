@@ -1,7 +1,6 @@
 import PostalMime from 'postal-mime';
 import { readFileSync, statSync } from 'node:fs';
-import { mailProvider } from '../../packages/contracts/src/cloud.ts';
-import { parseAlert } from './alerts.ts';
+import { parseAlert, alertProvider } from './alerts.ts';
 
 export async function inspectMessage(raw: Buffer) {
   const mail = await PostalMime.parse(raw);
@@ -16,7 +15,7 @@ export async function inspectMessage(raw: Buffer) {
       body: { data: Buffer.from(text ?? '').toString('base64url') },
     })),
   };
-  return mailProvider.options.flatMap((provider) =>
+  return alertProvider.options.flatMap((provider) =>
     parseAlert(provider, payload).map(({ url, id, title, jd }) => ({
       provider,
       url,

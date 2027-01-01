@@ -425,7 +425,7 @@ function ActivityPage() {
             {s.tokens.toLocaleString()} tokens
           </p>
           {sources.map((x) => (
-            <p key={x.url}>
+            <p key={x.reason.startsWith('Gmail ') ? 'gmail:' + x.url : x.url}>
               {mailProvider.options.some((p) => boardOrigins[p] === x.url) ? 'Job Alert · ' : ''}
               {x.url} · {x.reason} · +{x.fresh}
             </p>

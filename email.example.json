@@ -1,6 +1,6 @@
 {
   "enabled": false,
-  "providers": ["itviec", "linkedin", "careerviet", "jobsgo"],
+  "providers": ["itviec", "linkedin", "careerviet", "jobsgo", "topcv"],
   "days": 30,
   "limit": 10,
   "match": false,

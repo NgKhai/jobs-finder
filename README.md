@@ -4,6 +4,10 @@ Tìm việc từ nhóm Facebook, TopCV, VietnamWorks và Saramin, gộp bài đ�
 
 [Hướng dẫn Foundation](docs/foundation.md) · [Vận hành worker](docs/operations.md) · [Tài liệu thiết kế](docs/README.md) · [Roadmap](docs/roadmap.md)
 
+## TopCV khi gặp HTTP 403
+
+Worker tạm dừng truy cập TopCV trong 6 giờ khi gặp 403 hoặc trang xác minh. Các nguồn khác tiếp tục chạy. Để dùng [TopCV Job Alert dự phòng](docs/email-alerts.md#topcv), cập nhật Desktop trước rồi thêm `"topcv"` vào `providers` trong `email.json`. Quét tất cả sẽ dùng Gmail khi website bị chặn. Hai kênh dùng chung mã tin TopCV.
+
 ## Milestone 11 · Job Alert qua Gmail
 
 - [Kết nối Gmail và thử thư mẫu](docs/email-alerts.md) · [Cấu hình mẫu](email.example.json)

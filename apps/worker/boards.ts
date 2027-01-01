@@ -232,6 +232,23 @@ export function reader(signal: AbortSignal, backoff: (until: number) => void): G
         redirect: 'error',
         signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
       });
+      if (res.status === 403) {
+        let challenge = res.headers.get('cf-mitigated') === 'challenge';
+        try {
+          const stream = res.body?.getReader();
+          if (stream) {
+            const first = await stream.read();
+            await stream.cancel();
+            challenge ||=
+              /attention required!\s*\|\s*cloudflare|\/cdn-cgi\/challenge-platform|just a moment/i.test(
+                new TextDecoder().decode(first.value),
+              );
+          }
+        } catch {
+          /* Preserve status if the block page was interrupted. */
+        }
+        throw Error(challenge ? 'HTTP 403 Cloudflare' : 'HTTP 403');
+      }
       if (!res.ok) {
         await res.body?.cancel();
         if (res.status === 429) {
@@ -257,7 +274,11 @@ export function reader(signal: AbortSignal, backoff: (until: number) => void): G
         chunks.push(Buffer.from(chunk));
       }
       const body = Buffer.concat(chunks).toString();
-      if (/<title[^>]*>[^<]*(just a moment|captcha|access denied)/i.test(body))
+      if (
+        /<title[^>]*>[^<]*(just a moment|captcha|access denied|attention required!\s*\|\s*cloudflare)/i.test(
+          body,
+        )
+      )
         throw Error('HTTP challenge');
       return body;
     }
@@ -276,14 +297,16 @@ export function configure(db: Store, list: Board[]) {
         prior &&
         (!prior.store || JSON.stringify(prior.locations) !== JSON.stringify(c.locations))
       )
-        db.db.prepare('UPDATE board_queue SET checked=NULL WHERE provider=?').run(c.provider);
+        db.db
+          .prepare('UPDATE board_queue SET checked=NULL WHERE provider=? AND via_mail=0')
+          .run(c.provider);
       db.db
         .prepare(
           'INSERT INTO board_state(provider,config) VALUES(?,?) ON CONFLICT(provider) DO UPDATE SET config=excluded.config',
         )
         .run(c.provider, JSON.stringify(c));
       db.db
-        .prepare('UPDATE board_queue SET ai=?,sync=? WHERE provider=? AND accepted=1')
+        .prepare('UPDATE board_queue SET ai=?,sync=? WHERE provider=? AND accepted=1 AND via_mail=0')
         .run(+c.match, +c.sync, c.provider);
     }
   });
@@ -296,22 +319,39 @@ export async function collectBoard(
   notify: () => void,
   deep = false,
   get = reader(control.abort.signal, (until) =>
-    db.db.prepare('UPDATE board_state SET retry_after=? WHERE provider=?').run(until, c.provider),
+    db.db
+      .prepare("UPDATE board_state SET retry_after=?,retry_reason='HTTP 429' WHERE provider=?")
+      .run(until, c.provider),
   ),
 ) {
   const p = c.provider,
     now = Date.now();
-  if (
-    Number(db.db.prepare('SELECT retry_after FROM board_state WHERE provider=?').get(p)?.retry_after) >
-    now
-  )
-    return 'HTTP 429 cooldown';
+  const retry = db.db
+    .prepare('SELECT retry_after,retry_reason FROM board_state WHERE provider=?')
+    .get(p);
+  if (Number(retry?.retry_after) > now)
+    return retry?.retry_reason + ' cooldown until ' + new Date(Number(retry?.retry_after)).toISOString();
+  async function read(url: string, stage: string) {
+    try {
+      return await get(url);
+    } catch (e) {
+      if (p !== 'topcv' || !(e instanceof Error) || !/^HTTP (403|challenge)/.test(e.message)) throw e;
+      const reason = e.message + ' (' + stage + ')';
+      const until = Date.now() + 6 * 3600000;
+      db.db
+        .prepare(
+          'INSERT INTO board_state(provider,retry_after,retry_reason) VALUES(?,?,?) ON CONFLICT(provider) DO UPDATE SET retry_after=excluded.retry_after,retry_reason=excluded.retry_reason',
+        )
+        .run(p, until, reason);
+      throw Error(reason + ' paused until ' + new Date(until).toISOString());
+    }
+  }
   const refs = await discover(c, async (u) => {
     await control.gate();
-    return get(u);
+    return read(u, 'search');
   });
   const sql = db.db.prepare(
-    'INSERT INTO board_queue(provider,external_id,url,stamp,observed,ai,sync) VALUES(?,?,?,?,?,?,?) ON CONFLICT(provider,external_id) DO UPDATE SET checked=CASE WHEN stamp<>excluded.stamp OR url<>excluded.url THEN NULL ELSE checked END,stamp=excluded.stamp,url=excluded.url',
+    'INSERT INTO board_queue(provider,external_id,url,stamp,observed,ai,sync) VALUES(?,?,?,?,?,?,?) ON CONFLICT(provider,external_id) DO UPDATE SET checked=CASE WHEN via_mail=1 THEN checked WHEN stamp<>excluded.stamp OR url<>excluded.url THEN NULL ELSE checked END,stamp=CASE WHEN via_mail=1 THEN stamp ELSE excluded.stamp END,url=excluded.url',
   );
   db.transaction(() => {
     for (const ref of refs) sql.run(p, ref.id, ref.url, ref.stamp, now, +c.match, +c.sync);
@@ -319,12 +359,13 @@ export async function collectBoard(
   const eligible = new Set(refs.map((x) => x.id));
   const all = db.db
     .prepare(
-      'SELECT external_id,url,checked,metadata FROM board_queue WHERE provider=? ORDER BY checked IS NOT NULL,observed,rowid',
+      'SELECT external_id,url,checked,metadata,via_mail FROM board_queue WHERE provider=? ORDER BY checked IS NOT NULL,observed,rowid',
     )
     .all(p)
     .filter((x) => eligible.has(String(x.external_id)));
   const pending = all.filter(
     (x) =>
+      x.via_mail === 1 ||
       x.checked === null ||
       deep ||
       (Number(x.checked) < now - 86400000 &&
@@ -340,19 +381,28 @@ export async function collectBoard(
   let errors = 0;
   for (const row of pending.slice(0, c.limit)) {
     await control.gate();
+    // Never reclassify a stored mail JD as web content without permission to store the replacement.
+    if (row.via_mail && row.checked && !c.store) {
+      state.known++;
+      state.seen++;
+      continue;
+    }
     const url = String(row.url),
       id = p + ':' + row.external_id;
     if (listingId(p, url) !== row.external_id) throw Error('Invalid listing URL');
     let html;
     try {
-      html = await get(url);
+      html = await read(url, 'JD');
     } catch (error) {
       if (!(error instanceof Error) || !/^HTTP (404|410)$/.test(error.message)) throw error;
       db.db
         .prepare(
-          'UPDATE board_queue SET checked=?,accepted=0,ai=0,sync=0 WHERE provider=? AND external_id=?',
+          "UPDATE board_queue SET via_mail=0,stamp=CASE WHEN via_mail=1 THEN '' ELSE stamp END,checked=?,accepted=0,ai=0,sync=0 WHERE provider=? AND external_id=?",
         )
         .run(Date.now(), p, row.external_id!);
+      db.db
+        .prepare('DELETE FROM enrichment_queue WHERE provider=? AND external_id=?')
+        .run(p, row.external_id!);
       db.refresh();
       state.seen++;
       continue;
@@ -390,7 +440,7 @@ export async function collectBoard(
       }
       db.db
         .prepare(
-          'UPDATE board_queue SET metadata=?,checked=?,ai=?,sync=?,accepted=?,observed=CASE WHEN checked IS NULL OR metadata<>? OR ? THEN ? ELSE observed END WHERE provider=? AND external_id=?',
+          "UPDATE board_queue SET via_mail=0,stamp=CASE WHEN via_mail=1 THEN '' ELSE stamp END,metadata=?,checked=?,ai=?,sync=?,accepted=?,observed=CASE WHEN checked IS NULL OR metadata<>? OR ? THEN ? ELSE observed END WHERE provider=? AND external_id=?",
         )
         .run(
           JSON.stringify(jd.metadata),
@@ -404,6 +454,9 @@ export async function collectBoard(
           p,
           row.external_id!,
         );
+      db.db
+        .prepare('DELETE FROM enrichment_queue WHERE provider=? AND external_id=?')
+        .run(p, row.external_id!);
       db.refresh();
     });
     notify();

@@ -165,7 +165,8 @@ function Agent() {
           </p>
           <p>
             Read-only Gmail access covers the mailbox. Scans search enabled job senders. Configure
-            email.json in your workspace.
+            email.json in your workspace. With both TopCV channels enabled, a full scan uses Gmail when
+            the website blocks access.
           </p>
           {!ready?.gmail?.configured && (
             <p>
@@ -220,7 +221,10 @@ function Agent() {
             </p>
             {s?.reasons?.map((r, i) => (
               <span className="reason" key={i}>
-                #{i + 1} {r}{' '}
+                #{i + 1}{' '}
+                {r.replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z\b/, (iso) =>
+                  new Date(iso).toLocaleString(),
+                )}{' '}
               </span>
             ))}
           </section>

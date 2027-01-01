@@ -18,6 +18,26 @@ Copy-Item email.example.json email.json
 4. Đặt `enabled` thành `true` trong `email.json`, chọn một hoặc nhiều mã nguồn trong [mẫu](../email.example.json). Giữ `match` và `sync` tắt để kiểm tra lần đầu. CLI dùng cấu hình agent và `data/profile.json` như [hướng dẫn worker](operations.md).
 5. Chạy `pnpm agent --email-only` rồi xem từng dòng Gmail và `data/agent-report.json`. Lệnh giới hạn nguồn thu thập, hàng đợi phân tích có sẵn vẫn dùng chung. `pnpm agent` và quét tất cả từ Desktop bao gồm các nguồn đã bật. Quét riêng website hoặc nhóm Facebook bỏ qua Gmail.
 
+## TopCV
+
+1. Cập nhật Desktop hoặc chạy CLI từ bản có migration 0007. Phiên bản M11 cũ chỉ nhận bốn mã nguồn và có thể bỏ qua toàn bộ cấu hình nếu thêm mã mới sớm.
+2. Bật nhận thông báo theo vị trí và địa điểm trên tài khoản TopCV, gửi về đúng Gmail đã kết nối. Worker không tự đăng ký nhận thư.
+3. Trong `email.json`, giữ cấu hình cá nhân và thêm `"topcv"` vào danh sách `providers` như [file mẫu](../email.example.json). Các quyền `enabled`, `match` và `sync` ở đây áp dụng chung cho các nguồn Gmail. Website có quyền riêng trong `boards.json`. Bỏ mã `topcv` khỏi danh sách Gmail để tắt dự phòng.
+
+| Lệnh hoặc tình trạng | Cách xử lý TopCV |
+| --- | --- |
+| Quét tất cả, website chạy bình thường | Chỉ quét website TopCV, các nguồn Gmail khác vẫn chạy |
+| Quét tất cả, website báo 403, trang xác minh, 429 hoặc đang chờ | Đọc Gmail TopCV nếu đã bật và kết nối |
+| Quét tất cả, website TopCV tắt | Đọc Gmail TopCV nếu đã bật |
+| `pnpm agent --email-only` | Kiểm tra các nguồn Gmail đã bật ngay cả khi website hoạt động |
+| `pnpm agent --boards-only` | Chỉ chạy website, giữ nguyên [thời gian chờ](job-boards.md#topcv) |
+
+### Lọc trùng và kiểm tra
+
+- Chỉ nhận thư từ miền `topcv.vn` hoặc miền con đã qua kiểm tra DMARC. Đọc URL chi tiết dạng `https://www.topcv.vn/viec-lam/<slug>/<id>.html` hoặc miền không có www. Không mở link chuyển hướng. Thư có định dạng khác có thể không cho kết quả.
+- Website và Gmail dùng chung mã số tin, kể cả khi khác slug hoặc tham số theo dõi. Thư thiếu JD chỉ tạo link chờ. Nếu website trả về cùng tin khi quét lại, JD trực tiếp thay thế bản email và loại link khỏi hàng chờ. Thư đến sau không ghi đè JD website đã xác minh. JD đã biết giữ kết quả Codex khi nội dung và hồ sơ không đổi. Hai mã khác nhau vẫn là hai tin.
+- Dùng `node --test apps/worker/topcv.test.js` để kiểm tra lỗi, quay lại website, lọc trùng và phân quyền. Khi thử trực tiếp, trang tìm kiếm trả về 403 Cloudflare và Gmail không có thư TopCV trong 30 ngày. Việc tách JD đã kiểm tra bằng thư tổng hợp, chưa kiểm chứng mẫu thư thực nhận.
+
 ## Đọc kết quả
 
 - `days` từ 1 đến 365, mặc định 30, áp dụng lần đầu của từng tài khoản và nguồn. Các lần sau dùng mốc SQLite, chồng lấn một giờ. Thay đổi days không đặt lại mốc đã lưu.

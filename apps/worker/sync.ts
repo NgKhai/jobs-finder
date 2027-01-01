@@ -54,18 +54,24 @@ export function enqueue(db: DatabaseSync, device: string, c: Config, data: Paylo
 }
 function permitted(c: Config) {
   const mail = mailSettings();
-  return new Set<Provider>([
-    ...(c.emailListings && mail?.sync ? mail.providers : []),
-    ...boards()
-      .filter((c) => c.sync)
-      .map((c) => c.provider),
-  ]);
+  const web = new Set<Provider>(
+    boards()
+      .filter((b) => b.sync)
+      .map((b) => b.provider),
+  );
+  const gmail = new Set<Provider>(c.emailListings && mail?.sync ? mail.providers : []);
+  return {
+    web,
+    gmail,
+    allows: (provider: Provider, viaMail: boolean) =>
+      c.listingProtocol === 2 && (viaMail ? gmail : web).has(provider),
+  };
 }
 export function materialize(db: DatabaseSync, id: string, c: Config) {
   const own = !db.isTransaction;
   if (own) db.exec('BEGIN IMMEDIATE');
   try {
-    const enabled = c.listingProtocol === 2 ? permitted(c) : new Set<Provider>();
+    const enabled = permitted(c);
     const allowed = new Set(c.sources.map((x) => x.url));
     const messages = new Map<string, Extract<Payload, { type: 'content' }>>();
     const sourceRuns = new Map<string, string>();
@@ -99,13 +105,17 @@ export function materialize(db: DatabaseSync, id: string, c: Config) {
     for (const p of messages.values()) push(p);
     for (const r of db
       .prepare(
-        `SELECT p.id,p.url,p.first_seen,c.content,c.cache_key,a.result,b.provider,b.external_id,b.metadata,b.observed
+        `SELECT p.id,p.url,p.first_seen,c.content,c.cache_key,a.result,b.provider,b.external_id,b.metadata,b.observed,b.via_mail
  FROM board_queue b JOIN agent_posts p ON p.id=b.provider||':'||b.external_id JOIN agent_contents c ON p.hash=c.hash JOIN agent_cache a USING(cache_key)
  WHERE b.sync=1 AND b.checked IS NOT NULL AND json_extract(a.result,'$.category')='hiring'`,
       )
       .all()) {
       const provider = r.provider as Provider;
-      if (!enabled.has(provider) || cacheKey(String(r.content), profile) !== r.cache_key) continue;
+      if (
+        !enabled.allows(provider, !!r.via_mail) ||
+        cacheKey(String(r.content), profile) !== r.cache_key
+      )
+        continue;
       const metadata = JSON.parse(String(r.metadata));
       if (metadata.expiresAt && Date.parse(metadata.expiresAt) <= Date.now()) continue;
       push({
@@ -122,16 +132,25 @@ export function materialize(db: DatabaseSync, id: string, c: Config) {
         roles: JSON.parse(String(r.result)).roles,
       });
     }
-    for (const provider of enabled) allowed.add(boardOrigins[provider]);
+    const mailOrigins = new Set<string>();
+    if (c.listingProtocol === 2) {
+      for (const provider of enabled.web) allowed.add(boardOrigins[provider]);
+      for (const provider of enabled.gmail) mailOrigins.add(boardOrigins[provider]);
+    }
     for (const r of db
       .prepare('SELECT * FROM runs WHERE finished IS NOT NULL AND summary IS NOT NULL ORDER BY started')
       .all()) {
       const summary = JSON.parse(String(r.summary));
       const sources = db
-        .prepare('SELECT record FROM run_sources WHERE run_id=?')
+        .prepare('SELECT source,record FROM run_sources WHERE run_id=?')
         .all(r.id!)
-        .map((x) => JSON.parse(String(x.record)))
-        .filter((x) => allowed.has(x.url));
+        .filter((x) =>
+          x.source === 'gmail:topcv'
+            ? mailOrigins.has(boardOrigins.topcv)
+            : allowed.has(String(x.source)) ||
+              (x.source !== boardOrigins.topcv && mailOrigins.has(String(x.source))),
+        )
+        .map((x) => JSON.parse(String(x.record)));
       push({
         type: 'run',
         id: String(r.id),
@@ -168,15 +187,23 @@ export type Transport = (path: string, data?: unknown) => Promise<unknown>;
 export async function flush(db: DatabaseSync, device: string, c: Config, send: Transport) {
   const scope = [device, c.generation, c.version] as const;
   let sent = 0;
-  const enabled = c.listingProtocol === 2 ? permitted(c) : new Set<Provider>();
+  const enabled = permitted(c);
   for (const r of db
     .prepare(
       "SELECT event_id,payload FROM sync_outbox WHERE device=? AND generation=? AND version=? AND acked=0 AND json_extract(payload,'$.type')='listing'",
     )
     .all(...scope)) {
     const value = JSON.parse(String(r.payload));
+    const current = db
+      .prepare(
+        'SELECT via_mail,observed,sync,accepted FROM board_queue WHERE provider=? AND external_id=?',
+      )
+      .get(value.provider, value.externalId);
     if (
-      !enabled.has(value.provider) ||
+      !current?.sync ||
+      !current.accepted ||
+      current.observed !== value.observed ||
+      !enabled.allows(value.provider, !!current.via_mail) ||
       (value.metadata.expiresAt && Date.parse(value.metadata.expiresAt) <= Date.now())
     )
       db.prepare(

@@ -54,6 +54,9 @@ copyFileSync('scripts/recovery.mjs', runtime + 'recovery.mjs');
 for (const name of [
   'agent.ts',
   'boards.ts',
+  'alerts.ts',
+  'gmail.ts',
+  'vault.ts',
   'analysis.ts',
   'cloud.ts',
   'codex.ts',

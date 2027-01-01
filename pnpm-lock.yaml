@@ -337,6 +337,9 @@ importers:
       playwright-core:
         specifier: 1.66.1
         version: 1.66.1
+      postal-mime:
+        specifier: ^2.7.6
+        version: 2.7.6
       zod:
         specifier: ^4.3
         version: 4.6.7
@@ -2296,6 +2299,9 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
+  postal-mime@2.7.6:
+    resolution: {integrity: sha512-UUlyE2KlxmvwMGq060onF/VWU3zD6dVW31FwokQ5v26jWd35fbs2MoTFzh+jXnPwAyV2MULMKXcBInGOl5TO6Q==}
+
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
@@ -4173,6 +4179,8 @@ snapshots:
   playwright@1.66.1:
     dependencies:
       playwright-core: 1.66.1
+
+  postal-mime@2.7.6: {}
 
   postcss@8.5.35:
     dependencies:

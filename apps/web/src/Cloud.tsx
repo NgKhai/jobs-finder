@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Radio, Monitor, History, ChartNoAxesCombined, Bell, Play, ArrowUpRight } from 'lucide-react';
-import type { CommandKind } from '@jobs/contracts';
+import { boardOrigins, mailProvider, type CommandKind } from '@jobs/contracts';
 import { api, useWrite } from './work';
 
 export const cloudPages = [
@@ -378,7 +378,7 @@ function ActivityPage() {
         <h2>{tx('Command queue', 'Hàng đợi lệnh')}</h2>
         {live && (
           <p className="mb-3">
-            {live.name} · {status.phase} · {tx('Group', 'Nhóm')} {status.group} · {status.seen}{' '}
+            {live.name} · {status.phase} · {tx('Source', 'Nguồn')} {status.group} · {status.seen}{' '}
             {tx('seen', 'đã gặp')} · {status.pending} {tx('pending', 'đang chờ')}
           </p>
         )}
@@ -426,6 +426,7 @@ function ActivityPage() {
           </p>
           {sources.map((x) => (
             <p key={x.url}>
+              {mailProvider.options.some((p) => boardOrigins[p] === x.url) ? 'Job Alert · ' : ''}
               {x.url} · {x.reason} · +{x.fresh}
             </p>
           ))}

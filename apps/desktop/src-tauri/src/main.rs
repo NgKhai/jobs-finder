@@ -74,6 +74,10 @@ fn workspace() -> std::io::Result<std::path::PathBuf> {
         fs::create_dir_all(root.join("data"))?;
         for (path, sample) in [
             (
+                "email.example.json",
+                include_str!("../../../../email.example.json"),
+            ),
+            (
                 "boards.example.json",
                 include_str!("../../../../boards.example.json"),
             ),
@@ -121,7 +125,7 @@ fn agent(app: AppHandle, worker: State<'_, Agent>, action: &str) -> Result<Value
             }
         }
         "pair" | "confirm" | "disconnect" | "sync" | "start" | "login" | "deep" | "stop"
-        | "pause" | "resume" | "check" | "quit" => worker.send(action)?,
+        | "gmail-connect" | "gmail-disconnect" | "pause" | "resume" | "check" | "quit" => worker.send(action)?,
         _ => return Err("Invalid action".into()),
     }
     Ok(worker.state.lock().unwrap().clone())

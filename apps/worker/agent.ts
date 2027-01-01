@@ -1,3 +1,4 @@
+import { mailSettings, enableMail, scanMail } from './alerts.ts';
 import { boards, configure, collectBoard } from './boards.ts';
 import { boardOrigins } from '../../packages/contracts/src/cloud.ts';
 import { chromium, type Page, type BrowserContext } from 'playwright-core';
@@ -25,7 +26,7 @@ function readFileSyncSafe() {
 }
 export function settings() {
   const config = parseConfig(JSON.parse(readFileSyncSafe()));
-  if (!config.groups.length && !boards().length) throw Error('Missing groups');
+  if (!config.groups.length && !boards().length && !mailSettings()) throw Error('Missing groups');
   const profile = z
     .object({
       years: z.number(),
@@ -256,6 +257,7 @@ export async function scan(
   send: (s: Progress) => void,
   options: {
     group?: number;
+    emailOnly?: boolean;
     boardsOnly?: boolean;
     facebookOnly?: boolean;
     limit?: number;
@@ -285,12 +287,19 @@ export async function scan(
   }
   if (options.limit) config.postsPerGroup = Math.min(options.limit, config.postsPerGroup || 100);
   const active = boards();
-  const selected = options.group || options.facebookOnly ? [] : active;
+  const mail = mailSettings();
+  const useMail =
+    mail && !options.group && !options.facebookOnly && !options.boardsOnly ? mail : undefined;
+  const selected = options.group || options.facebookOnly || options.emailOnly ? [] : active;
+  if (options.emailOnly) {
+    if (!useMail) throw Error('Connect Gmail and enable email.json');
+    config.groups = [];
+  }
   if (options.boardsOnly) {
     if (!selected.length) throw Error('No enabled boards in boards.json');
     config.groups = [];
   }
-  state.total = config.groups.length + selected.length;
+  state.total = config.groups.length + selected.length + (useMail?.providers.length ?? 0);
   mkdirSync('data', { recursive: true });
   const db = new Store('data/agent.sqlite', profile);
   const notify = () => {
@@ -305,6 +314,7 @@ export async function scan(
   let context: BrowserContext | undefined;
   try {
     configure(db, active);
+    enableMail(db, mail);
     db.seed('data');
     db.db
       .prepare("INSERT INTO runs(id,started,status) VALUES (?,?,'Running')")
@@ -313,6 +323,7 @@ export async function scan(
     await control.gate();
     if (!options.pendingOnly) {
       state.phase = 'Collecting';
+      if (useMail) await scanMail(useMail, db, state, control, notify);
       for (const source of selected) {
         await control.gate();
         state.group++;
@@ -400,7 +411,7 @@ export async function scan(
         : 'Completed';
   } catch (error) {
     state.phase = error instanceof LoginRequired ? 'Needs login' : 'Partial failure';
-    if (selected.length && !control.abort.signal.aborted) await q.drain().catch(() => {});
+    if ((useMail || selected.length) && !control.abort.signal.aborted) await q.drain().catch(() => {});
     if (state.phase === 'Partial failure') state.issue = 'Check Edge, database and connection';
   } finally {
     await context?.close().catch(() => {});
@@ -436,8 +447,12 @@ export async function scan(
   return state;
 }
 if (import.meta.main) {
-  const options: { group?: number; limit?: number; boardsOnly?: boolean } = {};
+  const options: { group?: number; limit?: number; emailOnly?: boolean; boardsOnly?: boolean } = {};
   for (const arg of process.argv.slice(2)) {
+    if (arg === '--email-only') {
+      options.emailOnly = true;
+      continue;
+    }
     if (arg === '--boards-only') {
       options.boardsOnly = true;
       continue;

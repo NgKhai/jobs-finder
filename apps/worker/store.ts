@@ -198,7 +198,7 @@ export class Store {
     return {
       pendingLinks: this.db
         .prepare(
-          "SELECT provider, external_id AS externalId,url,'link' AS completeness FROM board_queue WHERE checked IS NULL ORDER BY observed, rowid",
+          "SELECT provider,external_id AS externalId,url,coalesce(e.level,'link') AS completeness,e.title FROM board_queue b LEFT JOIN enrichment_queue e USING(provider,external_id) WHERE checked IS NULL ORDER BY observed,b.rowid",
         )
         .all(),
       possibleDuplicates,

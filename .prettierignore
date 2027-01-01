@@ -19,3 +19,7 @@ test-results/
 *.log
 .env*
 .dev.vars*
+
+email.json
+client_secret*.json
+*.eml

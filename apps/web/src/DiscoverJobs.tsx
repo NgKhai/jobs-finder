@@ -21,7 +21,7 @@ import {
 import { JobTools, FiltersPanel, type Filters } from './JobTools';
 import type { Settings } from '@jobs/contracts';
 import { jobsPath } from '@jobs/shared';
-import { listResult, detailResult, type Listing } from '@jobs/contracts';
+import { boardOrigins, mailProvider, listResult, detailResult, type Listing } from '@jobs/contracts';
 
 async function read(path: string, signal: AbortSignal): Promise<unknown> {
   const res = await fetch(jobsPath + path, { signal });
@@ -113,6 +113,7 @@ function Details({
           className="flex items-center justify-between gap-3 border-b border-line py-2 hover:underline"
         >
           <span>
+            {mailProvider.options.some((p) => boardOrigins[p] === s.group) ? 'Job Alert · ' : ''}
             {s.group.includes('facebook.com/')
               ? 'Facebook · ' + s.group.split('/').filter(Boolean).at(-1)
               : s.group.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}

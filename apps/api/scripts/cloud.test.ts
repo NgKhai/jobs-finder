@@ -209,6 +209,26 @@ it(
           'topcv:123',
         ).first();
         expect(active).toMatchObject({ n: 1 });
+        expect(config.emailListings).toBe(true);
+        const emailListing = {
+          ...listing,
+          provider: 'linkedin',
+          url: 'https://www.linkedin.com/jobs/view/12345678/',
+          externalId: '12345678',
+          text: 'Email job only',
+        };
+        const batch = {
+          generation,
+          version: config.version,
+          events: [{ id: 'e'.repeat(64), payload: emailListing }],
+        };
+        expect((await send('events', batch)).receipts[0]!.status).toBe('accepted');
+        expect((await send('events', batch)).receipts[0]!.status).toBe('duplicate');
+        const row = await q(
+          'SELECT provider,external_id FROM board_listings WHERE external_id=?',
+          'linkedin:12345678',
+        ).first();
+        expect(row).toMatchObject({ provider: 'linkedin', external_id: 'linkedin:12345678' });
       }
       const command = { kind: 'SCAN_ALL', requestKey: crypto.randomUUID() };
       const queued = await api('commands', command, undefined, 202);

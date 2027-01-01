@@ -1,3 +1,4 @@
+import { mailSettings } from './alerts.ts';
 import { boards } from './boards.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
@@ -16,6 +17,7 @@ import { cacheKey, type Profile } from './codex.ts';
 
 export const configuration = z.object({
   listingProtocol: z.literal(2).optional(),
+  emailListings: z.boolean().optional(),
   version: z.int(),
   generation: z.int(),
   profile: cv,
@@ -50,18 +52,20 @@ export function enqueue(db: DatabaseSync, device: string, c: Config, data: Paylo
     'INSERT INTO sync_outbox SELECT ?,?,?,?,?,0 WHERE NOT EXISTS(SELECT 1 FROM sync_outbox WHERE device=? AND generation=? AND event_id=? AND acked=1) ON CONFLICT DO NOTHING',
   ).run(device, c.generation, c.version, id, JSON.stringify(value), device, c.generation, id);
 }
-function permitted() {
-  return new Set(
-    boards()
+function permitted(c: Config) {
+  const mail = mailSettings();
+  return new Set<Provider>([
+    ...(c.emailListings && mail?.sync ? mail.providers : []),
+    ...boards()
       .filter((c) => c.sync)
       .map((c) => c.provider),
-  );
+  ]);
 }
 export function materialize(db: DatabaseSync, id: string, c: Config) {
   const own = !db.isTransaction;
   if (own) db.exec('BEGIN IMMEDIATE');
   try {
-    const enabled = c.listingProtocol === 2 ? permitted() : new Set<Provider>();
+    const enabled = c.listingProtocol === 2 ? permitted(c) : new Set<Provider>();
     const allowed = new Set(c.sources.map((x) => x.url));
     const messages = new Map<string, Extract<Payload, { type: 'content' }>>();
     const sourceRuns = new Map<string, string>();
@@ -164,7 +168,7 @@ export type Transport = (path: string, data?: unknown) => Promise<unknown>;
 export async function flush(db: DatabaseSync, device: string, c: Config, send: Transport) {
   const scope = [device, c.generation, c.version] as const;
   let sent = 0;
-  const enabled = c.listingProtocol === 2 ? permitted() : new Set<Provider>();
+  const enabled = c.listingProtocol === 2 ? permitted(c) : new Set<Provider>();
   for (const r of db
     .prepare(
       "SELECT event_id,payload FROM sync_outbox WHERE device=? AND generation=? AND version=? AND acked=0 AND json_extract(payload,'$.type')='listing'",

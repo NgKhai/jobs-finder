@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "providers": ["itviec", "linkedin", "careerviet", "jobsgo"],
+  "days": 30,
+  "limit": 10,
+  "match": false,
+  "sync": false,
+  "feeds": []
+}

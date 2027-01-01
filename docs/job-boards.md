@@ -57,4 +57,4 @@ Sao lưu workspace theo [hướng dẫn Desktop](release.md) trước khi đổi
 
 ## Giới hạn
 
-Sitemap có thể chậm cập nhật và lọc theo slug có thể bỏ sót tin. Không tự đăng nhập, vượt CAPTCHA, gửi CV hoặc nộp hồ sơ. Job Alert, quản lý nguồn website từ dashboard và xử lý trùng ngữ nghĩa nâng cao thuộc các mốc sau. Website thay đổi HTML có thể khiến bộ đọc dừng. Xem từng lý do trong Desktop hoặc run_sources của SQLite để chẩn đoán.
+Sitemap có thể chậm cập nhật và lọc theo slug có thể bỏ sót tin. Không tự đăng nhập, vượt CAPTCHA, gửi CV hoặc nộp hồ sơ. Xem [Job Alert qua Gmail](email-alerts.md). Quản lý nguồn website từ dashboard và xử lý trùng ngữ nghĩa nâng cao thuộc các mốc sau. Website thay đổi HTML có thể khiến bộ đọc dừng. Xem từng lý do trong Desktop hoặc run_sources của SQLite để chẩn đoán.

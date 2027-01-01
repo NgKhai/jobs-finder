@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process';
+import { protect } from './vault.ts';
+export { protect } from './vault.ts';
 import { existsSync, readFileSync, mkdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { hostname } from 'node:os';
-import { join } from 'node:path';
+
 import { z } from 'zod';
 import { kinds, finish, quota } from '../../packages/contracts/src/cloud.ts';
 import {
@@ -39,26 +40,6 @@ const response = z.object({
   bootstrap: z.boolean().optional(),
   command: job.optional(),
 });
-// Windows DPAPI CurrentUser. Never pass the secret as a command argument.
-export function protect(value: string, decrypt = false) {
-  const script =
-    'Add-Type -AssemblyName System.Security; $bytes=[Convert]::FromBase64String([Console]::In.ReadToEnd()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::' +
-    (decrypt ? 'Unprotect' : 'Protect') +
-    '($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser))';
-  const data = execFileSync(
-    join(process.env.SystemRoot!, 'System32/WindowsPowerShell/v1.0/powershell.exe'),
-    ['-NoProfile', '-NonInteractive', '-Command', script],
-    {
-      input: decrypt ? value : Buffer.from(value).toString('base64'),
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 15000,
-      stdio: ['pipe', 'pipe', 'ignore'],
-    },
-  ).trim();
-  if (!data) throw Error('Credential unavailable');
-  return decrypt ? Buffer.from(data, 'base64').toString() : data;
-}
 function withStore<T>(fn: (db: ReturnType<typeof connect>) => T) {
   const db = connect();
   try {

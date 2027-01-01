@@ -1,3 +1,5 @@
+import { mailSettings } from './alerts.ts';
+import { gmailStatus, authorize, disconnect } from './gmail.ts';
 import { boards } from './boards.ts';
 import { Cloud, type Job, type Result } from './cloud.ts';
 import { connect, effectiveProfile } from './sync.ts';
@@ -16,6 +18,8 @@ const command = z.strictObject({
   version: z.literal(1),
   requestId: z.number().int().nonnegative(),
   action: z.enum([
+    'gmail-connect',
+    'gmail-disconnect',
     'pair',
     'confirm',
     'disconnect',
@@ -36,13 +40,23 @@ let login: BrowserContext | undefined;
 let quitting = false;
 let current = initial();
 let requestId = 0;
+let connecting = false,
+  gmailError = '';
 function checks() {
+  const providers = mailSettings()?.providers ?? [];
+  const gmail = {
+    ...gmailStatus(),
+    providers,
+    count: providers.length,
+    connecting,
+    error: gmailError,
+  };
   let boardCount = 0,
     total = 0,
     codex = false;
   try {
     boardCount = boards().length;
-    total = settings().config.groups.length + boardCount;
+    total = settings().config.groups.length + boardCount + gmail.count;
   } catch {
     total = 0;
   }
@@ -58,7 +72,7 @@ function checks() {
     process.env.LOCALAPPDATA,
   ].some((p) => p && existsSync(p + '/Microsoft/Edge/Application/msedge.exe'));
   const profile = existsSync('data/edge/Default');
-  return { boardCount, total, codex, edge, profile };
+  return { gmail, boardCount, total, codex, edge, profile };
 }
 function history() {
   if (!existsSync('data/agent.sqlite')) return [];
@@ -128,7 +142,8 @@ async function run(action: string, job?: Job) {
         options.sources = [source.url];
       }
       const pendingOnly = job?.kind === 'ANALYZE_PENDING';
-      if (options.sources?.length === 0 && !pendingOnly && !boards().length) throw Error('No sources');
+      if (options.sources?.length === 0 && !pendingOnly && !boards().length && !mailSettings())
+        throw Error('No sources');
       await scan(c, action === 'deep', progress, {
         ...options,
         facebookOnly: job?.kind === 'SCAN_SOURCE',
@@ -254,6 +269,29 @@ input.on('line', (line) => {
   const { action } = result.data;
   requestId = result.data.requestId;
   if (action === 'quit') return quit();
+  if (!control && !connecting && action === 'gmail-connect') {
+    connecting = true;
+    gmailError = '';
+    ready = checks();
+    emit();
+    void authorize()
+      .catch(() => {
+        gmailError = 'Could not connect. Check client and Google consent.';
+      })
+      .finally(() => {
+        connecting = false;
+        ready = checks();
+        emit();
+      });
+    return;
+  }
+  if (!control && !connecting && action === 'gmail-disconnect') {
+    disconnect();
+    gmailError = '';
+    ready = checks();
+    emit();
+    return;
+  }
   if (!control) {
     if (['pair', 'confirm', 'sync', 'disconnect'].includes(action)) {
       void cloud.action(action).catch(() => {

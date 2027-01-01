@@ -49,6 +49,13 @@ Các quyền ngoài enabled mặc định tắt. Tắt sync ngăn gửi JD mới
 - SQLite giữ bản ghi nguồn trong board_queue, cấu hình và thời gian chờ trong board_state. agent_posts, agent_contents và agent_cache dùng chung với Facebook. Hash nội dung và khóa cache theo hồ sơ giúp bỏ qua suy luận lặp. Một JD có thể sinh nhiều vai trò. Chưa gộp ngữ nghĩa tin giữa các website.
 - API quảng bá listingProtocol 2. Khi hỗ trợ, Desktop tạo sự kiện listing riêng cho website và giữ nguyên loại content của Facebook. Client và server cùng kiểm tra tên miền, đường dẫn và ID. D1 lưu board_listings và board_roles theo snapshot của chủ tài khoản. Một tin đơn giữ ID công việc khi sửa JD. Với nhiều vai trò, ID phụ thuộc tiêu đề chuẩn hóa và thứ tự trong các vai trò trùng tiêu đề. Vai trò bị rút và tin quá hạn được loại khỏi kết quả thông thường, lịch sử lưu và ẩn vẫn truy cập được.
 
+## TopCV
+
+- `HTTP 403 Cloudflare (search)` cho biết trang tìm kiếm bị chặn. `(JD)` là lỗi tại trang chi tiết. Worker báo 403 thông thường nếu thiếu dấu hiệu Cloudflare. Thời điểm có thể thử lại được lưu ở UTC và hiển thị theo giờ máy trên Desktop.
+- Khi gặp 403 hoặc trang xác minh, worker dừng truy cập TopCV trong 6 giờ, kể cả khi khởi động lại hoặc quét sâu. Với 429, worker tiếp tục dùng Retry-After và chờ tối thiểu một phút. Mỗi lần bấm quét trong thời gian chờ đều bỏ qua yêu cầu web TopCV. Sau thời điểm đó, lần quét kế tiếp mới thử website. Không có lịch chạy ngầm.
+- Có thể bật [Gmail dự phòng](email-alerts.md#topcv). Kết quả website vẫn báo lỗi một phần khi website bị chặn, kể cả khi Gmail đọc thành công. Theo dõi riêng từng dòng trong Desktop. Nếu không có thư, không suy ra website hết tin.
+- Migration SQLite `0007_topcv_fallback.sql` lưu lý do chờ và kênh cung cấp JD. Các JD Gmail từ bốn nguồn trước được đánh dấu lại, tin TopCV cũ giữ kênh web. D1 tiếp tục sử dụng định danh `topcv:<id>` và giao thức hiện tại. Sao lưu workspace trước khi cập nhật Desktop.
+
 ## Kiểm thử, triển khai và phục hồi
 
 Chạy `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm build`, `pnpm cloud:check`, `pnpm test:e2e` và `pnpm build:desktop`. Các test tự động dùng dữ liệu giả, không cần tài khoản tuyển dụng. Lượt thử riêng với dữ liệu thật đọc 10 JD TopCV, 10 VietnamWorks và 7 Saramin. Khi phát lại cùng danh sách 27 tin đã có trong SQLite, không yêu cầu tải thêm chi tiết hoặc gọi AI. Đây là mẫu nhỏ, không bảo đảm tỷ lệ bao phủ mọi truy vấn.

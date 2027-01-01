@@ -55,8 +55,13 @@ function checks() {
     total = 0,
     codex = false;
   try {
-    boardCount = boards().length;
-    total = settings().config.groups.length + boardCount + gmail.count;
+    const active = boards();
+    boardCount = active.length;
+    total =
+      settings().config.groups.length +
+      boardCount +
+      gmail.count -
+      Number(providers.includes('topcv') && active.some((b) => b.provider === 'topcv'));
   } catch {
     total = 0;
   }

@@ -1,5 +1,7 @@
 # Jobs Finder · Tài liệu sản phẩm và kỹ thuật
 
+**TopCV** · [Xử lý 403 và chuyển sang Gmail](email-alerts.md#topcv) · [Thời gian chờ và khôi phục](job-boards.md#topcv)
+
 **M11** · [Kết nối Gmail, đọc Job Alert và kiểm tra JD](email-alerts.md)
 
 **M9 và M10** · [Quét website và đồng bộ](job-boards.md) · [Khảo sát các nguồn](job-board-survey.md)

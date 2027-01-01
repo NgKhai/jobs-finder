@@ -220,6 +220,7 @@ export async function collect(
   }
   return seen.size ? 'Scroll limit' : 'No permalink';
 }
+export const needsFallback = (reason: string) => /^HTTP (403|challenge|429)\b/.test(reason);
 const failed = (reason: string) => /^(No |HTTP |Timeout|Read error)/.test(reason);
 export async function readSource(
   page: Page,
@@ -299,7 +300,9 @@ export async function scan(
     if (!selected.length) throw Error('No enabled boards in boards.json');
     config.groups = [];
   }
-  state.total = config.groups.length + selected.length + (useMail?.providers.length ?? 0);
+  const standby = useMail?.providers.includes('topcv') && selected.some((s) => s.provider === 'topcv');
+  const regular = useMail?.providers.filter((p) => !standby || p !== 'topcv') ?? [];
+  state.total = config.groups.length + selected.length + regular.length;
   mkdirSync('data', { recursive: true });
   const db = new Store('data/agent.sqlite', profile);
   const notify = () => {
@@ -323,7 +326,8 @@ export async function scan(
     await control.gate();
     if (!options.pendingOnly) {
       state.phase = 'Collecting';
-      if (useMail) await scanMail(useMail, db, state, control, notify);
+      if (useMail && regular.length)
+        await scanMail({ ...useMail, providers: regular }, db, state, control, notify);
       for (const source of selected) {
         await control.gate();
         state.group++;
@@ -344,6 +348,8 @@ export async function scan(
           await control.gate();
           reason = e instanceof Error && e.message.startsWith('HTTP ') ? e.message : 'Read error';
         }
+        const fallback = standby && source.provider === 'topcv' && needsFallback(reason);
+        if (fallback) reason += ' → Gmail';
         state.reasons.push(source.provider + ' · ' + reason);
         db.db.prepare('INSERT OR REPLACE INTO run_sources VALUES(?,?,?)').run(
           state.runId,
@@ -357,6 +363,10 @@ export async function scan(
             fresh: state.fresh - before.fresh,
           }),
         );
+        if (fallback && useMail) {
+          state.total++;
+          await scanMail({ ...useMail, providers: ['topcv'] }, db, state, control, notify);
+        }
         notify();
         q.pump();
       }

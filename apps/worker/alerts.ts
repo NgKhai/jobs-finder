@@ -8,15 +8,17 @@ import type { Control } from './agent.ts';
 import type { Progress } from './protocol.ts';
 import type { Store } from './store.ts';
 
-type Source = z.infer<typeof mailProvider>;
+export const alertProvider = z.enum([...mailProvider.options, 'topcv']);
+type Source = z.infer<typeof alertProvider>;
 const domains = {
+  topcv: 'topcv.vn',
   linkedin: 'linkedin.com',
   jobsgo: 'jobsgo.vn',
   itviec: 'itviec.com',
   careerviet: 'careerviet.vn',
 };
 const feed = z.strictObject({
-  provider: mailProvider,
+  provider: alertProvider,
   id: z.string().regex(/^[A-Z0-9]+$/),
   employer: z.string().min(2),
   url: z.string().regex(/^https:\/\/boards-api\.greenhouse\.io\/v1\/boards\/[a-z0-9_-]+\/jobs\/\d+$/),
@@ -25,9 +27,9 @@ export const mailConfig = z
   .strictObject({
     enabled: z.boolean(),
     providers: z
-      .array(mailProvider)
+      .array(alertProvider)
       .min(1)
-      .max(4)
+      .max(alertProvider.options.length)
       .refine((a) => new Set(a).size === a.length),
     days: z.int().min(1).max(365).default(30),
     limit: z.int().min(1).max(50).default(10),
@@ -219,9 +221,16 @@ function saveItem(db: Store, p: Source, item: Alert, c: MailConfig, state: Progr
   const now = Date.now(),
     id = p + ':' + item.id;
   const row = db.db
-    .prepare('SELECT checked,url,stamp FROM board_queue WHERE provider=? AND external_id=?')
+    .prepare(
+      'SELECT checked,url,stamp,via_mail,metadata FROM board_queue WHERE provider=? AND external_id=?',
+    )
     .get(p, item.id);
   state.seen++;
+  // A verified website result (including expiry) takes precedence over a digest.
+  if (p === 'topcv' && row?.via_mail === 0 && (row.checked || row.metadata)) {
+    state.known++;
+    return;
+  }
   if (!item.jd) {
     if (row?.checked) {
       state.known++;
@@ -229,7 +238,7 @@ function saveItem(db: Store, p: Source, item: Alert, c: MailConfig, state: Progr
     }
     db.db
       .prepare(
-        "INSERT OR IGNORE INTO board_queue(provider,external_id,url,stamp,observed) VALUES(?,?,?,'',?)",
+        "INSERT OR IGNORE INTO board_queue(provider,external_id,url,stamp,observed,via_mail) VALUES(?,?,?,'',?,1)",
       )
       .run(p, item.id, item.url, now);
     db.db
@@ -248,7 +257,7 @@ function saveItem(db: Store, p: Source, item: Alert, c: MailConfig, state: Progr
   const active = !metadata.expiresAt || Date.parse(metadata.expiresAt) > now;
   db.db
     .prepare(
-      'INSERT INTO board_queue(provider,external_id,url,stamp,observed,checked,accepted,metadata,ai,sync) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(provider,external_id) DO UPDATE SET stamp=excluded.stamp,checked=excluded.checked,accepted=excluded.accepted,metadata=excluded.metadata,ai=excluded.ai,sync=excluded.sync,observed=CASE WHEN metadata=excluded.metadata THEN observed ELSE excluded.observed END',
+      'INSERT INTO board_queue(provider,external_id,url,stamp,observed,checked,accepted,metadata,ai,sync,via_mail) VALUES(?,?,?,?,?,?,?,?,?,?,1) ON CONFLICT(provider,external_id) DO UPDATE SET via_mail=1,stamp=excluded.stamp,checked=excluded.checked,accepted=excluded.accepted,metadata=excluded.metadata,ai=excluded.ai,sync=excluded.sync,observed=CASE WHEN metadata=excluded.metadata THEN observed ELSE excluded.observed END',
     )
     .run(
       p,
@@ -280,7 +289,7 @@ export function enableMail(db: Store, c?: MailConfig) {
   if (c)
     for (const p of c.providers)
       db.db
-        .prepare('UPDATE board_queue SET ai=?,sync=? WHERE accepted=1 AND provider=?')
+        .prepare('UPDATE board_queue SET ai=?,sync=? WHERE accepted=1 AND via_mail=1 AND provider=?')
         .run(+c.match, +c.sync, p);
 }
 
@@ -469,10 +478,10 @@ export async function scanMail(
     state.reasons.push('Gmail ' + p + ' · ' + reason);
     db.db.prepare('INSERT OR REPLACE INTO run_sources VALUES(?,?,?)').run(
       state.runId,
-      url,
+      p === 'topcv' ? 'gmail:topcv' : url,
       JSON.stringify({
         url,
-        reason,
+        reason: p === 'topcv' ? 'Gmail ' + reason : reason,
         seen: state.seen - before.seen,
         known: state.known - before.known,
         duplicate: state.duplicate - before.duplicate,

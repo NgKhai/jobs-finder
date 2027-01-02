@@ -95,6 +95,14 @@ export function listingId(p: Provider, url: string) {
   return paths[p].exec(url.slice(origin.length))?.[1];
 }
 export const boardMetadata = z.object({
+  requisition: z
+    .string()
+    .regex(/^[a-zA-Z0-9_-]{4,80}$/)
+    .optional(),
+  verifiedApply: z
+    .string()
+    .regex(/^https:\/\/boards-api\.greenhouse\.io\/v1\/boards\/[a-z0-9_-]+\/jobs\/\d+$/)
+    .optional(),
   title: short.min(1),
   employer: short.nullable(),
   location: short.nullable(),

@@ -89,7 +89,7 @@ function cleanJD(jd: ReturnType<typeof parseJD>) {
     ...jd,
     text: strip(jd.text),
     metadata: Object.fromEntries(
-      Object.entries(jd.metadata).map(([k, v]) => [k, v ? strip(v) : null]),
+      Object.entries(jd.metadata).map(([k, v]) => [k, k === 'verifiedApply' ? v : v ? strip(v) : null]),
     ) as typeof jd.metadata,
   };
 }
@@ -276,7 +276,11 @@ function saveItem(db: Store, p: Source, item: Alert, c: MailConfig, state: Progr
     db.refresh();
     return;
   }
-  const result = db.put({ id, url: String(row?.url ?? item.url), group: boardOrigins[p], text });
+  const result = db.put(
+    { id, url: String(row?.url ?? item.url), group: boardOrigins[p], text },
+    false,
+    p === 'topcv' ? 'gmail:topcv' : boardOrigins[p],
+  );
   state[result]++;
   if (result !== 'known') {
     db.db
@@ -334,6 +338,7 @@ async function enrich(c: MailConfig, p: Source, db: Store, state: Progress, cont
         JSON.stringify(data).replaceAll('<', '\\u003c') +
         '</script>',
     );
+    jd.metadata.verifiedApply = f.url;
     db.transaction(() =>
       saveItem(db, p, { url: String(row.url), id: f.id, title: x.title, jd }, c, state),
     );

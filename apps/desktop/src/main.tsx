@@ -234,11 +234,22 @@ function Agent() {
               <p>Start a scan to see your history.</p>
             ) : (
               s.recent.map((r) => (
-                <div key={r.started} className="row">
-                  <span>{new Date(r.started).toLocaleString()}</span>
-                  <strong>{r.status}</strong>
-                  <span>+{r.fresh}</span>
-                </div>
+                <details key={r.started}>
+                  <summary className="row" style={{ cursor: 'pointer' }}>
+                    <span>{new Date(r.started).toLocaleString()}</span>
+                    <strong>{r.status}</strong>
+                    <span>+{r.fresh} ▾</span>
+                  </summary>
+                  {r.sources.map((x) => (
+                    <p key={x.source} style={{ overflowWrap: 'anywhere' }}>
+                      <strong>{x.source}</strong> · {x.reason}
+                      <br />
+                      New {x.newCount ?? x.fresh} · Known {x.known} · Duplicate {x.duplicate} · Updated{' '}
+                      {x.updated ?? '–'} · Missing JD {x.missing ?? '–'} · Codex {x.calls ?? '–'} · Cache{' '}
+                      {x.cacheHits ?? '–'}
+                    </p>
+                  ))}
+                </details>
               ))
             )}
           </section>

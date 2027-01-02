@@ -1,3 +1,4 @@
+import duplicates from './duplicates';
 import career from './career';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
@@ -16,6 +17,7 @@ app.use('*', requestId());
 app.route('/api/v1/auth', auth);
 app.get('/api/v1/me', me);
 for (const path of [
+  'duplicates',
   'profiles',
   'applications',
   'cv-versions',
@@ -38,6 +40,7 @@ app.route('/api/v1', workspace);
 app.route('/api/v1', browser);
 app.route('/api/v1', career);
 app.route('/api/v1/agent', device);
+app.route('/api/v1', duplicates);
 app.route(jobsPath, discover);
 function failure(requestId: string, code: string, message: string) {
   return errorSchema.parse({ error: { requestId, code, message } });

@@ -35,6 +35,7 @@ export function JobTools({
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (document.querySelector('dialog[open]')) return;
       if (
         e.repeat ||
         !document.querySelector('article')?.getClientRects().length ||
@@ -167,6 +168,8 @@ export function JobTools({
 }
 export type Filters = Record<string, string> & { q: string; view: string; sort: string };
 const fields = {
+  deadline: ['active', 'soon', 'expired', 'unknown'],
+  grouping: ['multiple', 'suspected', 'merged'],
   mode: ['remote', 'hybrid', 'onsite', 'unknown'],
   level: ['intern', 'fresher', 'junior', 'middle', 'senior', 'unknown'],
   salary: ['stated', 'unknown'],
@@ -214,7 +217,16 @@ export function FiltersPanel({
       </div>
       {show && (
         <div className="panel mt-2 grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-          {['location', 'skill', 'experience', 'source', 'minScore', 'since', 'minSalary'].map((k) => (
+          {[
+            'company',
+            'location',
+            'skill',
+            'experience',
+            'source',
+            'minScore',
+            'since',
+            'minSalary',
+          ].map((k) => (
             <label key={k} className="text-xs min-w-0">
               {t(k === 'skill' ? 'skills' : k)}
               <input

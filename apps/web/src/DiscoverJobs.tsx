@@ -1,3 +1,4 @@
+import { DuplicateReview } from './DuplicateReview';
 import { Apply } from './Career';
 import { useNavigate } from 'react-router-dom';
 import { Analysis } from './Cloud';
@@ -81,6 +82,24 @@ function Details({
         <MapPin size={15} />
         {job.location || t('unknown')}
       </p>
+      <p className="my-2 text-sm">
+        {[job.employer, job.seniority, job.workMode, job.salary].filter(Boolean).join(' · ')}
+      </p>
+      {job.postedAt && (
+        <p>
+          {t('posted')} · {job.postedAt.slice(0, 10)}
+        </p>
+      )}
+      {job.expiresAt && (
+        <p>
+          {t('deadline')} · {new Date(job.expiresAt).toLocaleString()}
+        </p>
+      )}
+      {job.members?.map((m) => (
+        <button key={m.id} className="control" onClick={() => select(m.id)}>
+          {t('merged')} · {m.title}
+        </button>
+      ))}
       <Apply id={job.id} />
       <JobTools job={job} onRemove={onRemove} />
       <Analysis id={job.id} />
@@ -182,6 +201,8 @@ export function DiscoverJobs({
       if (v || k === 'q') updated[k] = v ?? '';
       else delete updated[k];
     }
+    if (updated.view === 'recommended' && next.deadline === 'expired') updated.view = 'all';
+    if (next.view === 'recommended') delete updated.deadline;
     setFilters(updated);
     setPages([]);
     select('');
@@ -215,6 +236,7 @@ export function DiscoverJobs({
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (document.querySelector('dialog[open]')) return;
       if (
         e.ctrlKey ||
         e.altKey ||
@@ -275,6 +297,7 @@ export function DiscoverJobs({
               </button>
             ))}
           </nav>
+          {!saved && <DuplicateReview account={account} reset={() => change({})} />}
           <div className="flex flex-1 flex-wrap gap-2 sm:flex-none">
             <label className="flex h-10 min-w-52 flex-1 items-center gap-2 rounded-lg border border-line px-3 text-subtle sm:w-72">
               <Search size={16} />
@@ -430,6 +453,19 @@ export function DiscoverJobs({
                           >
                             {j.saved ? '★ ' : ''}
                             {j.title}
+                            <span className="block text-xs font-normal text-subtle">
+                              {[
+                                j.employer,
+                                j.inactive && t('expired'),
+                                j.merged && t('merged'),
+                                j.suspected && t('suspected'),
+                                j.sourceCount > 1 && t('sources') + ' × ' + j.sourceCount,
+                                j.expiresAt &&
+                                  t('deadline') + ' ' + new Date(j.expiresAt).toLocaleDateString(),
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
                           </button>
                         </td>
                         {[j.location, j.experience, j.skills].map((v, i) => (
@@ -464,6 +500,19 @@ export function DiscoverJobs({
                     >
                       {j.saved && <Bookmark className="inline mr-2" size={13} fill="currentColor" />}
                       {j.title}
+                      <span className="block text-xs font-normal text-subtle">
+                        {[
+                          j.employer,
+                          j.inactive && t('expired'),
+                          j.merged && t('merged'),
+                          j.suspected && t('suspected'),
+                          j.sourceCount > 1 && t('sources') + ' × ' + j.sourceCount,
+                          j.expiresAt &&
+                            t('deadline') + ' ' + new Date(j.expiresAt).toLocaleDateString(),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
                     </strong>
                     {layout === 'cards' && (
                       <span className="block text-xs text-subtle line-clamp-2 my-2">

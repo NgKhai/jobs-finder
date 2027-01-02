@@ -147,7 +147,18 @@ export function parseJD(html: string) {
   const salary = [amount.minValue, amount.maxValue, amount.value]
     .filter((v) => typeof v === 'number' || str(v))
     .join(' – ');
+  const identifier = obj.parse(x.identifier);
+  const employer = str(obj.parse(x.hiringOrganization).name);
+  const code = str(identifier.value);
+  const owner = str(identifier.propertyID) ?? str(identifier.name);
   const metadata = boardMetadata.parse({
+    ...(code &&
+    /^[a-zA-Z0-9_-]{4,80}$/.test(code) &&
+    owner &&
+    owner.toLowerCase() === employer?.toLowerCase() &&
+    !/^(topcv|vietnamworks|saramin|linkedin|itviec|careerviet|jobsgo)$/i.test(owner)
+      ? { requisition: code }
+      : {}),
     title: plain(String(x.title)),
     employer: str(obj.parse(x.hiringOrganization).name),
     location: location || null,

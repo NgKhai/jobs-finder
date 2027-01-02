@@ -26,6 +26,9 @@ export const discoverQuery = z
     experience: filter,
     skill: filter,
     source: filter,
+    company: filter,
+    deadline: z.enum(['active', 'soon', 'expired', 'unknown']).optional(),
+    grouping: z.enum(['multiple', 'suspected', 'merged']).optional(),
     mode: z.enum(['remote', 'hybrid', 'onsite', 'unknown']).optional(),
     level: z.enum(['intern', 'fresher', 'junior', 'middle', 'senior', 'unknown']).optional(),
     salary: z.enum(['stated', 'unknown']).optional(),
@@ -65,7 +68,16 @@ const base = z.object({
 const listing = base.extend({
   id,
   firstSeenAt: z.iso.datetime(),
-  sourceCount: z.number().int().positive(),
+  sourceCount: z.number().int().nonnegative(),
+  employer: z.string().nullable().optional(),
+  salary: z.string().nullable().optional(),
+  postedAt: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
+  workMode: z.string().nullable().optional(),
+  seniority: z.string().nullable().optional(),
+  inactive: z.boolean().optional(),
+  merged: z.boolean().optional(),
+  suspected: z.boolean().optional(),
   needsInfo: z.boolean(),
   saved: z.boolean(),
   hidden: z.boolean(),
@@ -85,7 +97,8 @@ export const detailResult = listing.extend({
   jdRevision: z.number(),
   reason: z.string(),
   body: z.string(),
-  sources: z.array(source).min(1),
+  sources: z.array(source),
+  members: z.array(z.object({ id, title: z.string() })).optional(),
   related: z.array(z.object({ id, title: z.string(), score })),
 });
 export type Listing = z.infer<typeof listing>;
@@ -227,3 +240,10 @@ export type Prefs = z.infer<typeof prefsSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type Detail = z.infer<typeof detailResult>;
 export type Change = z.infer<typeof statePatch>;
+export const duplicateChange = z.strictObject({
+  left: jobId,
+  right: jobId,
+  snapshot: jobId,
+  revision: z.int().nonnegative(),
+  action: z.enum(['merge', 'separate', 'undo']),
+});

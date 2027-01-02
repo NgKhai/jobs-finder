@@ -1,3 +1,4 @@
+import { candidates } from '../../packages/contracts/src/duplicates.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -98,7 +99,7 @@ export class Store {
     const eligible = `SELECT cache_key FROM agent_contents JOIN agent_posts p USING(hash)
  WHERE instr(p.id,':')=0 OR EXISTS (
  SELECT 1 FROM board_queue b WHERE b.provider=substr(p.id,1,instr(p.id,':')-1)
- AND b.external_id=substr(p.id,instr(p.id,':')+1) AND b.ai=1 AND b.checked IS NOT NULL
+ AND b.external_id=substr(p.id,instr(p.id,':')+1) AND b.accepted=1 AND b.ai=1 AND b.checked IS NOT NULL
  AND coalesce(json_extract(b.metadata,'$.expiresAt'),'9999')>strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
     this.db.exec(`DELETE FROM pending_analysis WHERE cache_key NOT IN (${eligible});
  INSERT OR IGNORE INTO pending_analysis(cache_key) SELECT cache_key FROM (${eligible}) WHERE cache_key NOT IN (SELECT cache_key FROM agent_cache)`);
@@ -122,7 +123,24 @@ export class Store {
     this.db.prepare('UPDATE agent_posts SET last_seen=? WHERE id=?').run(new Date().toISOString(), id);
     return true;
   }
-  put(p: Post, seeding = false) {
+  private counters = new Map<
+    string,
+    { updated: number; calls: number; cacheHits: number; changedFresh: number }
+  >();
+  metrics(source: string) {
+    if (!this.counters.has(source))
+      this.counters.set(source, { updated: 0, calls: 0, cacheHits: 0, changedFresh: 0 });
+    return this.counters.get(source)!;
+  }
+  recordBatch(batch: Task[]) {
+    const sources = this.db
+      .prepare(
+        `SELECT DISTINCT CASE WHEN b.provider='topcv' AND b.via_mail=1 THEN 'gmail:topcv' ELSE p.source END channel FROM agent_posts p JOIN agent_contents USING(hash) LEFT JOIN board_queue b ON p.id=b.provider||':'||b.external_id WHERE cache_key IN (SELECT value FROM json_each(?))`,
+      )
+      .all(JSON.stringify(batch.map((t) => t.key)));
+    for (const row of sources) this.metrics(String(row.channel)).calls++;
+  }
+  put(p: Post, seeding = false, channel = p.group) {
     const text = deduplicate([p])[0]!.text;
     const h = hash(normalize(text));
     const now = new Date().toISOString();
@@ -138,6 +156,12 @@ export class Store {
       .run(p.id, p.url, p.group, p.text, p.firstSeenAt ?? now, now, h);
     if (old?.hash === h) return 'known';
     if (!seeding) {
+      const metrics = this.metrics(channel);
+      if (old) {
+        metrics.updated++;
+        if (!content) metrics.changedFresh++;
+      }
+      if (this.cached(key)) metrics.cacheHits++;
       this.refresh();
       this.db
         .prepare('INSERT OR IGNORE INTO outbox(event_id,payload) VALUES (?,?)')
@@ -184,18 +208,36 @@ export class Store {
       });
       map.set(h, entry);
     }
-    // Flag similar vacancies for review, without merging unrelated employers.
-    const signatures = new Map<string, Set<string>>();
-    for (const [id, e] of map)
-      for (const role of e.roles) {
-        if (!role.location || !role.skills || !role.experience) continue;
-        const key = normalize(JSON.stringify([role.title, role.location, role.skills, role.experience]));
-        const ids = signatures.get(key) ?? new Set<string>();
-        ids.add(id);
-        signatures.set(key, ids);
-      }
-    const possibleDuplicates = [...signatures.values()].filter((s) => s.size > 1).map((s) => [...s]);
+    const metadata = new Map(
+      this.db
+        .prepare('select url,metadata from board_queue where accepted=1 and metadata is not null')
+        .all()
+        .map((r) => [r.url, JSON.parse(String(r.metadata))]),
+    );
+    const duplicatePairs = candidates(
+      [...map].flatMap(([hash, e]) =>
+        e.roles.map((role, i) => {
+          const m = e.sources.map((s) => metadata.get(s.url)).find(Boolean);
+          return {
+            ...role,
+            id: hash + ':' + i,
+            hash,
+            body: e.text,
+            seen: e.sources[0]?.firstSeenAt ?? '',
+            source: hash,
+            employer: m?.employer,
+            requisition: m?.requisition,
+            verifiedApply: m?.verifiedApply,
+            posted: m?.postedAt,
+          };
+        }),
+      ),
+    );
+    const possibleDuplicates = [
+      ...new Set(duplicatePairs.map((p) => p.left.slice(0, 64) + p.right.slice(0, 64))),
+    ].map((k) => [k.slice(0, 64), k.slice(64)]);
     return {
+      duplicatePairs,
       pendingLinks: this.db
         .prepare(
           "SELECT provider,external_id AS externalId,url,coalesce(e.level,'link') AS completeness,e.title FROM board_queue b LEFT JOIN enrichment_queue e USING(provider,external_id) WHERE checked IS NULL ORDER BY observed,b.rowid",

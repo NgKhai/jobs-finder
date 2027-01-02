@@ -92,6 +92,7 @@ export class Queue {
         batch.map((t) => t.text),
         db.profile,
         (u) => {
+          db.recordBatch(batch);
           db.usage(state.runId, batch.length, u);
           state.calls++;
           state.tokens += (u?.input_tokens ?? 0) + (u?.output_tokens ?? 0);
@@ -432,6 +433,38 @@ export async function scan(
         state.issue = '';
       }
       state.pending = db.pending();
+      for (const row of db.db
+        .prepare('SELECT source,record FROM run_sources WHERE run_id=?')
+        .all(state.runId)) {
+        const source = String(row.source),
+          record = JSON.parse(String(row.record));
+        const { calls, updated, cacheHits, changedFresh } = db.metrics(source);
+        const provider =
+          source === 'gmail:topcv'
+            ? 'topcv'
+            : Object.entries(boardOrigins).find(([, url]) => url === source)?.[0];
+        const missing = provider
+          ? Number(
+              db.db
+                .prepare(
+                  "SELECT count(*) n FROM board_queue WHERE provider=? AND checked IS NULL AND (provider<>'topcv' OR via_mail=?)",
+                )
+                .get(provider, Number(source === 'gmail:topcv'))?.n,
+            )
+          : 0;
+        db.db.prepare('UPDATE run_sources SET record=? WHERE run_id=? AND source=?').run(
+          JSON.stringify({
+            ...record,
+            calls,
+            updated,
+            cacheHits,
+            missing,
+            newCount: Math.max(0, record.fresh - changedFresh),
+          }),
+          state.runId,
+          source,
+        );
+      }
       const path = 'data/agent-report.json';
       writeFileSync(path + '.tmp', JSON.stringify(db.report(), null, 2));
       renameSync(path + '.tmp', path);

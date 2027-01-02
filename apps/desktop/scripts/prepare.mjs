@@ -73,6 +73,10 @@ copyFileSync(
   '../../packages/local-database/src/migrate.ts',
   runtime + 'packages/local-database/src/migrate.ts',
 );
+copyFileSync(
+  '../../packages/contracts/src/duplicates.ts',
+  runtime + 'packages/contracts/src/duplicates.ts',
+);
 copyFileSync('../../packages/contracts/src/cloud.ts', runtime + 'packages/contracts/src/cloud.ts');
 cpSync('../../packages/local-database/migrations', runtime + 'packages/local-database/migrations', {
   recursive: true,

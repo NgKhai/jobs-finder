@@ -1,3 +1,4 @@
+import { resolveJobs } from './duplicates';
 import { Hono, type MiddlewareHandler } from 'hono';
 import {
   jobId,
@@ -204,10 +205,15 @@ app.get('/overview', async (c) => {
   const days = c.req.query('days') ?? 'all';
   if (!['all', '7', '30', '90'].includes(days)) return failure(c, 400, 'INVALID_RANGE');
   const since = days === 'all' ? '' : new Date(Date.now() - Number(days) * 86400000).toISOString();
-  const from = ` FROM jobs j JOIN job_matches m ON j.id=m.job_id AND j.snapshot=m.snapshot LEFT JOIN job_states s ON s.job_id=j.id AND s.user_id=?1 WHERE j.snapshot=?2 AND j.first_seen_at>=?3`;
+  const { aliases } = await resolveJobs(db, snap, c.var.actor);
+  const suppressed = Object.keys(aliases).filter((k) => aliases[k] !== k);
+  const from = ` FROM jobs j JOIN job_matches m ON j.id=m.job_id AND j.snapshot=m.snapshot LEFT JOIN job_states s ON s.job_id=j.id AND s.user_id=?1 WHERE j.snapshot=?2 AND j.first_seen_at>=?3 AND j.id NOT IN (SELECT value FROM json_each(?4))`;
   const query = (select: string, tail = '') =>
-    db.prepare('SELECT ' + select + from + tail).bind(c.var.actor, snap, since);
-  const recommended = "m.fit IN ('strong','review') AND j.needs_info=0 AND coalesce(s.hidden,0)=0";
+    db
+      .prepare('SELECT ' + select + from + tail)
+      .bind(c.var.actor, snap, since, JSON.stringify(suppressed));
+  const recommended =
+    "m.fit IN ('strong','review') AND j.needs_info=0 AND coalesce(s.hidden,0)=0 AND NOT EXISTS (SELECT 1 FROM board_roles br JOIN board_listings bl USING(snapshot,external_id) WHERE br.snapshot=j.snapshot AND br.job_id=j.id AND (br.active=0 OR julianday(bl.metadata->>'$.expiresAt')<=julianday('now')))";
   const grouped = (field: string, order = 'count DESC,label') =>
     query(field + ' AS label,count(*) AS count', ' GROUP BY label ORDER BY ' + order + ' LIMIT 10');
   const [totals, timeline, locations, distribution, skills, latest, recent] = await db.batch<

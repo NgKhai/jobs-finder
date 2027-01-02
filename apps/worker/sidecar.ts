@@ -84,10 +84,14 @@ function history() {
   const db = new DatabaseSync('data/agent.sqlite', { readOnly: true });
   try {
     return db
-      .prepare('SELECT started,status,summary FROM runs ORDER BY started DESC LIMIT 5')
+      .prepare('SELECT id,started,status,summary FROM runs ORDER BY started DESC LIMIT 5')
       .all()
       .map((r) => ({
         started: Number(r.started),
+        sources: db
+          .prepare('SELECT source,record FROM run_sources WHERE run_id=? ORDER BY rowid')
+          .all(r.id!)
+          .map((x) => ({ ...JSON.parse(String(x.record)), source: String(x.source) })),
         status: String(r.status),
         fresh: JSON.parse(String(r.summary))?.fresh ?? 0,
       }));

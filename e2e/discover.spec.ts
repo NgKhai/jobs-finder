@@ -60,3 +60,13 @@ test('mobile list first and Vietnamese details', async ({ page }) => {
   await page.getByLabel('Ngôn ngữ').selectOption('en');
   await expect(page.getByLabel('Language')).toBeVisible();
 });
+
+test('duplicate review can be opened and dismissed from Discover', async ({ page }) => {
+  await page.goto('/app/discover');
+  await page.getByRole('button', { name: 'Review duplicates' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('No pairs in this group.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});

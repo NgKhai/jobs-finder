@@ -49,5 +49,21 @@ export type Status = Progress & {
     profile: boolean;
     total: number;
   };
-  recent: { started: number; status: string; fresh: number }[];
+  recent: {
+    started: number;
+    status: string;
+    fresh: number;
+    sources: {
+      source: string;
+      reason: string;
+      fresh: number;
+      known: number;
+      duplicate: number;
+      newCount?: number;
+      updated?: number;
+      cacheHits?: number;
+      calls?: number;
+      missing?: number;
+    }[];
+  }[];
 };

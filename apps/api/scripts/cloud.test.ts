@@ -177,6 +177,7 @@ it(
           metadata: {
             title: 'Backend',
             employer: 'Test',
+            requisition: 'EMP-1234',
             location: null,
             postedAt: null,
             expiresAt: null,
@@ -185,7 +186,7 @@ it(
             seniority: null,
           },
           text: 'Backend test',
-          roles: snap.contents[0]!.entry.roles.slice(0, 1),
+          roles: snap.contents[0]!.entry.roles.slice(0, 1).map((r) => ({ ...r, location: 'HCM' })),
         };
         for (const [i, observed] of [1, 2, 1].entries()) {
           const event = {
@@ -229,6 +230,46 @@ it(
           'linkedin:12345678',
         ).first();
         expect(row).toMatchObject({ provider: 'linkedin', external_id: 'linkedin:12345678' });
+        const review = async () =>
+          (await api('duplicates')) as unknown as {
+            snapshot: string;
+            pairs: { left: { id: string }; right: { id: string }; state: string; reason: string }[];
+          };
+        const { snapshot, pairs } = await review();
+        const pair = pairs.find((p) => p.reason === 'employer-code')!;
+        expect(pair.state).toBe('automatic');
+        const decision = {
+          snapshot,
+          left: pair.left.id,
+          right: pair.right.id,
+          revision: 0,
+          action: 'separate',
+        };
+        expect(await api('jobs?view=all&grouping=merged&company=Test')).toMatchObject({
+          total: 1,
+          items: [{ sourceCount: 2 }],
+        });
+        await api('duplicates', decision);
+        await api('duplicates', decision, undefined, 409);
+        expect(await api('jobs?view=all&grouping=merged')).toMatchObject({ total: 0 });
+        await api('duplicates', { ...decision, action: 'undo', revision: 1 });
+        expect(await api('jobs/' + pair.left.id)).toMatchObject({ merged: true, sourceCount: 2 });
+        await q(
+          "UPDATE board_listings SET metadata=json_remove(metadata,'$.requisition') WHERE external_id IN ('topcv:123','linkedin:12345678')",
+        ).run();
+        expect((await review()).pairs.find((p) => p.left.id === pair.left.id)?.state).toBe('pending');
+        await api('duplicates', { ...decision, action: 'merge', revision: 2 });
+        expect(await api('jobs?view=all&grouping=multiple&company=Test')).toMatchObject({ total: 1 });
+        await api('duplicates', { ...decision, action: 'undo', revision: 3 });
+        expect(await api('jobs?view=all&company=Test')).toMatchObject({ total: 2 });
+        await q(
+          "UPDATE board_listings SET metadata=json_set(metadata,'$.expiresAt','2020-01-01T00:00:00.000Z') WHERE external_id='topcv:123'",
+        ).run();
+        expect(await api('jobs?view=all&company=Test')).toMatchObject({ total: 1 });
+        expect(await api('jobs?view=recommended&company=Test&deadline=expired')).toMatchObject({
+          total: 0,
+        });
+        expect(await api('jobs?view=all&company=Test&deadline=expired')).toMatchObject({ total: 1 });
       }
       const command = { kind: 'SCAN_ALL', requestKey: crypto.randomUUID() };
       const queued = await api('commands', command, undefined, 202);
